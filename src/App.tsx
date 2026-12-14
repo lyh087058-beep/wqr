@@ -24,6 +24,7 @@ export default function App() {
     <div className="min-h-screen flex flex-col relative">
       <div className="aurora-bg" aria-hidden="true" />
       <ParticlesBg />
+
       <header className="w-full px-5 py-4 flex items-center justify-between border-b border-white/5 backdrop-blur-sm bg-[#0A0E14]/60 sticky top-0 z-20">
         <div className="flex items-center gap-3">
           <div className="anim-logo w-10 h-10 rounded-xl bg-wqr-orange flex items-center justify-center font-black text-black text-xl">W</div>
@@ -42,6 +43,7 @@ export default function App() {
           </div>
         </div>
       </header>
+
       <main className="flex-1 flex flex-col items-center relative z-10">
         {page === 'builder' ? <BuilderView hasApiKey={hasApiKey} token={token} /> : <ChatView token={token} />}
       </main>
@@ -66,9 +68,7 @@ function Gate({ onSuccess }: { onSuccess: (token: string) => void }) {
       const j = await r.json();
       if (!r.ok || !j.ok) throw new Error('كلمة المرور غير صحيحة');
       onSuccess(j.token);
-    } catch (e: any) {
-      setError(e.message);
-    } finally { setLoading(false); }
+    } catch (e: any) { setError(e.message); } finally { setLoading(false); }
   };
 
   return (
@@ -80,21 +80,11 @@ function Gate({ onSuccess }: { onSuccess: (token: string) => void }) {
           <span className="font-bold text-lg text-white">WQR</span>
         </div>
         <p className="text-wqr-muted text-sm text-center mb-6">هذا الموقع خاص. أدخل كلمة المرور للمتابعة.</p>
-        <input
-          type="password"
-          value={pw}
-          onChange={e => setPw(e.target.value)}
-          onKeyDown={e => e.key === 'Enter' && submit()}
-          className="w-full bg-wqr-bg border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-wqr-orange"
-          placeholder="كلمة المرور"
-          autoFocus
-        />
+        <input type="password" value={pw} onChange={e => setPw(e.target.value)} onKeyDown={e => e.key === 'Enter' && submit()}
+          className="w-full bg-wqr-bg border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-wqr-orange" placeholder="كلمة المرور" autoFocus />
         {error && <p className="text-red-400 text-sm mt-3 text-center">{error}</p>}
-        <button
-          onClick={submit}
-          disabled={loading || !pw.trim()}
-          className="btn-shine mt-4 w-full py-3 rounded-xl bg-wqr-blue text-black font-bold hover:opacity-90 transition-all active:scale-95 disabled:opacity-50"
-        >
+        <button onClick={submit} disabled={loading || !pw.trim()}
+          className="btn-shine mt-4 w-full py-3 rounded-xl bg-wqr-blue text-black font-bold hover:opacity-90 transition-all active:scale-95 disabled:opacity-50">
           {loading ? 'جاري التحقق...' : 'دخول'}
         </button>
       </div>
@@ -189,9 +179,11 @@ function BuilderView({ hasApiKey, token }: { hasApiKey: boolean | null; token: s
 
   return (
     <div className="w-full max-w-2xl px-5 py-10 text-center anim-fade-up">
-      <h1 className="text-4xl sm:text-6xl font-black tracking-tighter leading-tight mb-1 text-white">
-        Build your <span className="title-gradient">Minecraft</span> creation.
-      </h1>
+      <div className="anim-float inline-block">
+        <h1 className="text-4xl sm:text-6xl font-black tracking-tighter leading-tight mb-1 text-white">
+          Build your <span className="title-gradient">Minecraft</span> creation.
+        </h1>
+      </div>
       <div className="title-underline" aria-hidden="true" />
       <p className="text-wqr-muted text-sm mb-8">اكتب طلبك بلغتك. الذكاء الاصطناعي يكتشف النوع والإصدار تلقائياً.</p>
 
@@ -222,7 +214,7 @@ function BuilderView({ hasApiKey, token }: { hasApiKey: boolean | null; token: s
       {error && <div role="alert" className="mt-4 p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm anim-fade-up">{error}</div>}
 
       {result && (
-        <div className="mt-6 p-6 rounded-2xl bg-wqr-surface/80 backdrop-blur border border-green-500/30 text-right anim-fade-up card-glow">
+        <div className="mt-6 p-6 rounded-2xl bg-wqr-surface/80 backdrop-blur border border-green-500/30 text-right anim-pop card-glow">
           <h3 className="text-green-400 font-bold text-lg mb-2">✅ تم التوليد بنجاح!</h3>
           <div className="mb-4 p-3 rounded-xl bg-wqr-blue/10 border border-wqr-blue/30 text-sm">
             <p className="text-wqr-blue font-bold mb-1">النوع المكتشف: {result.data.detectedType || 'غير محدد'}</p>
@@ -244,7 +236,7 @@ function BuilderView({ hasApiKey, token }: { hasApiKey: boolean | null; token: s
 
 function ChatView({ token }: { token: string }) {
   const [messages, setMessages] = useState<{ role: 'user' | 'ai'; text: string }[]>([
-    { role: 'ai', text: 'أهلاً بك! أنا **WQR AI**، مساعدك في ماين كرافت.\n\nكيف أساعدك اليوم؟' },
+    { role: 'ai', text: '## Welcome\n\nأهلاً بك! أنا **WQR AI**، مساعدك في **Minecraft Java**.\n\n- اسألني عن الهاكات والمودات\n- أو اطلب بلوجن أو سكربت\n\nكيف أساعدك اليوم؟' },
   ]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -279,20 +271,29 @@ function ChatView({ token }: { token: string }) {
       <div className="flex-1 overflow-y-auto mb-4 space-y-3" aria-live="polite">
         {messages.map((m, i) => (
           <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-            <div className={`max-w-[88%] p-4 rounded-2xl ${m.role === 'user' ? 'bg-wqr-orange text-black rounded-br-sm anim-in-right' : 'bg-wqr-surface/90 backdrop-blur text-white border border-white/5 rounded-bl-sm anim-in-left'}`}>
+            <div className={`max-w-[88%] p-4 rounded-2xl ${
+              m.role === 'user'
+                ? 'bg-wqr-orange text-black rounded-br-sm anim-in-right'
+                : 'msg-card text-white rounded-bl-sm anim-in-left'
+            }`}>
               {m.role === 'user' ? <span className="text-sm leading-7 whitespace-pre-wrap">{m.text}</span> : <Markdown text={m.text} />}
             </div>
           </div>
         ))}
         {isLoading && (
           <div className="flex justify-start anim-in-left">
-            <div className="bg-wqr-surface/90 p-4 rounded-2xl rounded-bl-sm border border-white/5">
-              <span className="flex gap-1.5 items-center h-5"><span className="typing-dot w-2 h-2 bg-wqr-muted rounded-full inline-block" /><span className="typing-dot w-2 h-2 bg-wqr-muted rounded-full inline-block" /><span className="typing-dot w-2 h-2 bg-wqr-muted rounded-full inline-block" /></span>
+            <div className="msg-card p-4 rounded-2xl rounded-bl-sm">
+              <span className="flex gap-1.5 items-center h-5" aria-label="جاري الكتابة">
+                <span className="typing-dot w-2 h-2 bg-wqr-muted rounded-full inline-block" />
+                <span className="typing-dot w-2 h-2 bg-wqr-muted rounded-full inline-block" />
+                <span className="typing-dot w-2 h-2 bg-wqr-muted rounded-full inline-block" />
+              </span>
             </div>
           </div>
         )}
         <div ref={endRef} />
       </div>
+
       <div className="flex gap-2 bg-wqr-surface/90 backdrop-blur p-2 rounded-2xl border border-white/10">
         <MicButton isListening={isListening} toggle={toggle} />
         <label htmlFor="chat-input" className="sr-only">رسالة</label>
