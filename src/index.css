@@ -16,7 +16,7 @@ html, body, #root {
 
 * { box-sizing: border-box; }
 
-/* ===== Animations ===== */
+/* ===== Animations الأساسية ===== */
 @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes logoGlow { 0%,100% { box-shadow: 0 0 18px rgba(255,122,0,.35), 0 0 42px rgba(255,122,0,.15); } 50% { box-shadow: 0 0 28px rgba(255,122,0,.7), 0 0 70px rgba(255,122,0,.35); } }
 @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
@@ -29,16 +29,6 @@ html, body, #root {
 @keyframes scanline { 0% { transform: translateY(-100%); } 100% { transform: translateY(100%); } }
 @keyframes wobble { 0%,100% { transform: rotate(0deg); } 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
 
-/* جديدة */
-@keyframes floatSlow { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
-@keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-@keyframes popIn { 0% { opacity: 0; transform: scale(.92); } 100% { opacity: 1; transform: scale(1); } }
-@keyframes glowText { 0%,100% { text-shadow: 0 0 12px rgba(255,122,0,.35); } 50% { text-shadow: 0 0 22px rgba(79,195,247,.55); } }
-@keyframes borderFlow {
-  0% { background-position: 0% 50%; }
-  100% { background-position: 200% 50%; }
-}
-
 .anim-fade-up  { animation: fadeUp .3s ease-out both; }
 .anim-logo     { animation: logoGlow 3.5s ease-in-out infinite; }
 .anim-in-right { animation: slideInRight .25s ease-out both; }
@@ -46,15 +36,13 @@ html, body, #root {
 .anim-pulse    { animation: pulseRing 1.6s ease-out infinite; }
 .anim-border   { animation: cardBorder 4s ease-in-out infinite; }
 .anim-wobble   { animation: wobble 1.2s ease-in-out infinite; }
-.anim-pop      { animation: popIn .28s ease-out both; }
-.anim-float    { animation: floatSlow 4s ease-in-out infinite; }
 
 .title-gradient {
   background: linear-gradient(90deg, #FF7A00, #4FC3F7, #FF7A00);
   background-size: 200% auto;
   -webkit-background-clip: text; background-clip: text;
   color: transparent;
-  animation: shimmer 6s linear infinite, glowText 4s ease-in-out infinite;
+  animation: shimmer 6s linear infinite;
 }
 
 .title-underline {
@@ -123,7 +111,6 @@ html, body, #root {
 .markdown-body th { background: rgba(255,122,0,.1); color: #FFB066; font-weight: 700; }
 .markdown-body hr { border: none; border-top: 1px solid rgba(255,255,255,.1); margin: 1rem 0; }
 
-/* بطاقة رسالة الشات */
 .msg-card {
   position: relative;
   background: linear-gradient(180deg, rgba(19,26,36,.95), rgba(19,26,36,.85));
@@ -140,30 +127,11 @@ html, body, #root {
 }
 .msg-card:hover::after { opacity: 1; }
 
-/* شريط الكود */
-.code-block {
-  position: relative;
-  background: #0d1117;
-  border: 1px solid rgba(79,195,247,.2);
-  border-radius: .7rem;
-  margin: .6rem 0;
-}
-.code-block .code-header {
-  display: flex; justify-content: space-between; align-items: center;
-  padding: .35rem .7rem;
-  border-bottom: 1px solid rgba(79,195,247,.15);
-  font-size: 12px; color: #8B95A5;
-}
+.code-block { position: relative; background: #0d1117; border: 1px solid rgba(79,195,247,.2); border-radius: .7rem; margin: .6rem 0; }
+.code-block .code-header { display: flex; justify-content: space-between; align-items: center; padding: .35rem .7rem; border-bottom: 1px solid rgba(79,195,247,.15); font-size: 12px; color: #8B95A5; }
 .code-block pre { margin: 0; border: none; border-radius: .7rem; }
 
-/* بطاقة تنبيه */
-.alert-card {
-  border-radius: .7rem;
-  padding: .6rem .9rem;
-  margin: .6rem 0;
-  font-size: 13px;
-  border: 1px solid;
-}
+.alert-card { border-radius: .7rem; padding: .6rem .9rem; margin: .6rem 0; font-size: 13px; border: 1px solid; }
 .alert-info { background: rgba(79,195,247,.08); border-color: rgba(79,195,247,.3); color: #4FC3F7; }
 .alert-warn { background: rgba(255,122,0,.08); border-color: rgba(255,122,0,.3); color: #FFB066; }
 .alert-success { background: rgba(34,197,94,.08); border-color: rgba(34,197,94,.3); color: #4ade80; }
@@ -181,39 +149,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 
 /* ===== إضافات: أنيميشن أقوى ===== */
-@keyframes shakeX {
-  0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-6px); }
-  40% { transform: translateX(6px); }
-  60% { transform: translateX(-4px); }
-  80% { transform: translateX(4px); }
-}
-@keyframes popScale {
-  0% { transform: scale(1); }
-  50% { transform: scale(1.15); }
-  100% { transform: scale(1); }
-}
-@keyframes glowPulseBlue {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(79,195,247,.5); }
-  50% { box-shadow: 0 0 24px 6px rgba(79,195,247,.35); }
-}
-@keyframes glowPulseGreen {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(34,197,94,.5); }
-  50% { box-shadow: 0 0 22px 6px rgba(34,197,94,.35); }
-}
-@keyframes borderRotate {
-  0% { --angle: 0deg; }
-  100% { --angle: 360deg; }
-}
-@keyframes rainbowFlow {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-@keyframes fadeInScale {
-  from { opacity: 0; transform: scale(.96); }
-  to { opacity: 1; transform: scale(1); }
-}
+@keyframes shakeX { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+@keyframes popScale { 0% { transform: scale(1); } 50% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes glowPulseBlue { 0%,100% { box-shadow: 0 0 0 0 rgba(79,195,247,.5); } 50% { box-shadow: 0 0 24px 6px rgba(79,195,247,.35); } }
+@keyframes glowPulseGreen { 0%,100% { box-shadow: 0 0 0 0 rgba(34,197,94,.5); } 50% { box-shadow: 0 0 22px 6px rgba(34,197,94,.35); } }
+@keyframes borderFlow { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+@keyframes rainbowFlow { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+@keyframes fadeInScale { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
 
 .anim-shake { animation: shakeX .35s ease-in-out; }
 .anim-pop-scale { animation: popScale .35s ease-out; }
@@ -221,319 +163,87 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .anim-glow-green { animation: glowPulseGreen 2.4s ease-in-out infinite; }
 .anim-fade-scale { animation: fadeInScale .3s ease-out both; }
 
-/* زر النسخ */
-.copy-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border-radius: 6px;
-  font-size: 11px;
-  font-weight: 600;
-  color: #4FC3F7;
-  background: rgba(79,195,247,.08);
-  border: 1px solid rgba(79,195,247,.25);
-  transition: all .2s ease;
-  cursor: pointer;
-}
+.copy-btn { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; color: #4FC3F7; background: rgba(79,195,247,.08); border: 1px solid rgba(79,195,247,.25); transition: all .2s ease; cursor: pointer; }
 .copy-btn:hover { background: rgba(79,195,247,.18); transform: translateY(-1px); }
 .copy-btn:active { transform: scale(.95); }
-.copy-btn.copied {
-  color: #4ade80;
-  background: rgba(34,197,94,.12);
-  border-color: rgba(34,197,94,.35);
-  animation: popScale .35s ease-out;
-}
+.copy-btn.copied { color: #4ade80; background: rgba(34,197,94,.12); border-color: rgba(34,197,94,.35); animation: popScale .35s ease-out; }
 
-/* عداد الحروف */
-.char-counter {
-  font-size: 11px;
-  color: #8B95A5;
-  transition: color .2s ease;
-}
+.char-counter { font-size: 11px; color: #8B95A5; transition: color .2s ease; }
 .char-counter.warn { color: #FFB066; }
 .char-counter.danger { color: #ef4444; }
 
-/* حقول إدخال بتوهج */
-.input-glow:focus {
-  border-color: #FF7A00 !important;
-  box-shadow: 0 0 0 3px rgba(255,122,0,.15), 0 0 20px rgba(255,122,0,.25);
-  transition: all .2s ease;
-}
+.input-glow:focus { border-color: #FF7A00 !important; box-shadow: 0 0 0 3px rgba(255,122,0,.15), 0 0 20px rgba(255,122,0,.25); transition: all .2s ease; }
 
-/* زر Generate مع توهج قوي */
-.btn-generate {
-  position: relative;
-  overflow: hidden;
-}
-.btn-generate::before {
-  content: '';
-  position: absolute;
-  inset: -2px;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #FF7A00, #4FC3F7, #FF7A00);
-  background-size: 200% auto;
-  opacity: .5;
-  z-index: -1;
-  animation: rainbowFlow 3s linear infinite;
-  filter: blur(10px);
-}
+.btn-generate { position: relative; overflow: hidden; }
+.btn-generate::before { content: ''; position: absolute; inset: -2px; border-radius: inherit; background: linear-gradient(90deg, #FF7A00, #4FC3F7, #FF7A00); background-size: 200% auto; opacity: .5; z-index: -1; animation: rainbowFlow 3s linear infinite; filter: blur(10px); }
 .btn-generate:hover::before { opacity: .9; }
 
-/* إطار متوهج للبطاقة أثناء التحميل */
-.loading-frame {
-  border: 1px solid rgba(79,195,247,.35);
-  box-shadow: 0 0 30px rgba(79,195,247,.15);
-}
+.loading-frame { border: 1px solid rgba(79,195,247,.35); box-shadow: 0 0 30px rgba(79,195,247,.15); }
 
 /* ===== أنيميشن قوي جداً (2) ===== */
-
-/* دوران 180 درجة للرسائل */
-@keyframes flipIn180 {
-  0%   { opacity: 0; transform: perspective(1000px) rotateY(180deg) scale(.9); }
-  60%  { opacity: 1; transform: perspective(1000px) rotateY(-8deg) scale(1.02); }
-  100% { opacity: 1; transform: perspective(1000px) rotateY(0deg) scale(1); }
-}
+@keyframes flipIn180 { 0% { opacity: 0; transform: perspective(1000px) rotateY(180deg) scale(.9); } 60% { opacity: 1; transform: perspective(1000px) rotateY(-8deg) scale(1.02); } 100% { opacity: 1; transform: perspective(1000px) rotateY(0deg) scale(1); } }
 .anim-flip { animation: flipIn180 .55s cubic-bezier(.2,.8,.3,1) both; }
-
-/* دخول من الأسفل مع تكبير */
-@keyframes riseIn {
-  0%   { opacity: 0; transform: translateY(24px) scale(.95); }
-  100% { opacity: 1; transform: translateY(0) scale(1); }
-}
+@keyframes riseIn { 0% { opacity: 0; transform: translateY(24px) scale(.95); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
 .anim-rise { animation: riseIn .4s cubic-bezier(.2,.8,.3,1) both; }
-
-/* دخول بتقليص من الأعلى */
-@keyframes dropIn {
-  0%   { opacity: 0; transform: translateY(-24px) scale(1.05); }
-  100% { opacity: 1; transform: translateY(0) scale(1); }
-}
+@keyframes dropIn { 0% { opacity: 0; transform: translateY(-24px) scale(1.05); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
 .anim-drop { animation: dropIn .4s cubic-bezier(.2,.8,.3,1) both; }
-
-/* نبضة خلفية */
-@keyframes bgPulse {
-  0%, 100% { opacity: .5; transform: scale(1); }
-  50%      { opacity: 1; transform: scale(1.03); }
-}
+@keyframes bgPulse { 0%,100% { opacity: .5; transform: scale(1); } 50% { opacity: 1; transform: scale(1.03); } }
 .anim-bg-pulse { animation: bgPulse 5s ease-in-out infinite; }
-
-/* دوران بطيء للأيقونات */
-@keyframes spinSlow2 { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-.anim-spin-slow { animation: spinSlow2 20s linear infinite; }
-
-/* اهتزاز خفيف */
-@keyframes floatY {
-  0%, 100% { transform: translateY(0); }
-  50%      { transform: translateY(-4px); }
-}
+@keyframes floatY { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 .anim-float-y { animation: floatY 3s ease-in-out infinite; }
-
-/* توهج متعدد الألوان */
-@keyframes rainbowGlow {
-  0%   { box-shadow: 0 0 12px rgba(255,122,0,.35), 0 0 24px rgba(255,122,0,.15); }
-  33%  { box-shadow: 0 0 12px rgba(79,195,247,.35), 0 0 24px rgba(79,195,247,.15); }
-  66%  { box-shadow: 0 0 12px rgba(255,122,0,.45), 0 0 28px rgba(255,122,0,.2); }
-  100% { box-shadow: 0 0 12px rgba(255,122,0,.35), 0 0 24px rgba(255,122,0,.15); }
-}
+@keyframes rainbowGlow { 0% { box-shadow: 0 0 12px rgba(255,122,0,.35), 0 0 24px rgba(255,122,0,.15); } 33% { box-shadow: 0 0 12px rgba(79,195,247,.35), 0 0 24px rgba(79,195,247,.15); } 66% { box-shadow: 0 0 12px rgba(255,122,0,.45), 0 0 28px rgba(255,122,0,.2); } 100% { box-shadow: 0 0 12px rgba(255,122,0,.35), 0 0 24px rgba(255,122,0,.15); } }
 .anim-rainbow-glow { animation: rainbowGlow 4s ease-in-out infinite; }
-
-/* كتابة يدوية: نقاط بيضاوية */
-@keyframes typingBounce {
-  0%, 80%, 100% { transform: translateY(0) scale(1); opacity: .5; }
-  40%           { transform: translateY(-8px) scale(1.15); opacity: 1; }
-}
+@keyframes typingBounce { 0%,80%,100% { transform: translateY(0) scale(1); opacity: .5; } 40% { transform: translateY(-8px) scale(1.15); opacity: 1; } }
 .typing-dot-2 { animation: typingBounce 1.3s infinite ease-in-out; }
 .typing-dot-2:nth-child(2) { animation-delay: .18s; }
 .typing-dot-2:nth-child(3) { animation-delay: .36s; }
-
-/* خط متحرك تحت العنوان */
-@keyframes lineSlide {
-  0%   { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
-}
-.shimmer-line {
-  position: relative;
-  overflow: hidden;
-}
-.shimmer-line::after {
-  content: '';
-  position: absolute; top: 0; left: 0;
-  width: 50%; height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent);
-  animation: lineSlide 2.2s linear infinite;
-}
-
-/* شرارة عند المرور */
-@keyframes sparkle {
-  0%, 100% { opacity: .3; transform: scale(.8); }
-  50%      { opacity: 1; transform: scale(1.1); }
-}
+@keyframes lineSlide { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+.shimmer-line { position: relative; overflow: hidden; }
+.shimmer-line::after { content: ''; position: absolute; top: 0; left: 0; width: 50%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent); animation: lineSlide 2.2s linear infinite; }
+@keyframes sparkle { 0%,100% { opacity: .3; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.1); } }
 .anim-sparkle { animation: sparkle 2.4s ease-in-out infinite; }
-
-/* توهج حول الشعار */
-@keyframes logoRotate {
-  0%   { transform: rotate(0deg) scale(1); }
-  50%  { transform: rotate(180deg) scale(1.08); }
-  100% { transform: rotate(360deg) scale(1); }
-}
-.anim-logo-rotate { animation: logoRotate 8s ease-in-out infinite; }
-
-/* رسالة المستخدم: انزلاق قوي */
-@keyframes userMsgIn {
-  0%   { opacity: 0; transform: translateX(24px) rotateZ(2deg); }
-  100% { opacity: 1; transform: translateX(0) rotateZ(0deg); }
-}
+@keyframes userMsgIn { 0% { opacity: 0; transform: translateX(24px) rotateZ(2deg); } 100% { opacity: 1; transform: translateX(0) rotateZ(0deg); } }
 .anim-user-msg { animation: userMsgIn .4s cubic-bezier(.2,.8,.3,1) both; }
-
-/* رسالة AI: دوران 180 درجة */
-@keyframes aiMsgIn {
-  0%   { opacity: 0; transform: perspective(1000px) rotateY(180deg) translateY(8px); }
-  60%  { opacity: 1; transform: perspective(1000px) rotateY(-6deg) translateY(0); }
-  100% { opacity: 1; transform: perspective(1000px) rotateY(0deg) translateY(0); }
-}
+@keyframes aiMsgIn { 0% { opacity: 0; transform: perspective(1000px) rotateY(180deg) translateY(8px); } 60% { opacity: 1; transform: perspective(1000px) rotateY(-6deg) translateY(0); } 100% { opacity: 1; transform: perspective(1000px) rotateY(0deg) translateY(0); } }
 .anim-ai-msg { animation: aiMsgIn .6s cubic-bezier(.2,.8,.3,1) both; }
-
-/* شريط تحميل */
-@keyframes loadingBar {
-  0%   { width: 0%; }
-  50%  { width: 70%; }
-  100% { width: 100%; }
-}
-.loading-bar {
-  height: 2px;
-  background: linear-gradient(90deg, #FF7A00, #4FC3F7);
-  border-radius: 999px;
-  animation: loadingBar 2s ease-in-out infinite;
-}
-
-/* حلقات مضيئة حول الأيقونات */
-.icon-ring {
-  position: relative;
-}
-.icon-ring::before {
-  content: '';
-  position: absolute; inset: -4px;
-  border-radius: inherit;
-  border: 1px solid rgba(79,195,247,.35);
-  animation: pulseRing 2s ease-out infinite;
-  pointer-events: none;
-}
+@keyframes loadingBar { 0% { width: 0%; } 50% { width: 70%; } 100% { width: 100%; } }
+.loading-bar { height: 2px; background: linear-gradient(90deg, #FF7A00, #4FC3F7); border-radius: 999px; animation: loadingBar 2s ease-in-out infinite; }
 
 /* ===== 3D Animations ===== */
-@keyframes tiltIn {
-  0%   { opacity: 0; transform: perspective(1200px) rotateX(-25deg) translateY(30px) scale(.9); }
-  100% { opacity: 1; transform: perspective(1200px) rotateX(0) translateY(0) scale(1); }
-}
+@keyframes tiltIn { 0% { opacity: 0; transform: perspective(1200px) rotateX(-25deg) translateY(30px) scale(.9); } 100% { opacity: 1; transform: perspective(1200px) rotateX(0) translateY(0) scale(1); } }
 .anim-tilt-in { animation: tiltIn .55s cubic-bezier(.2,.8,.3,1) both; }
-
-@keyframes cubeSpin {
-  0%   { transform: perspective(800px) rotateY(0deg) rotateX(0deg); }
-  50%  { transform: perspective(800px) rotateY(180deg) rotateX(10deg); }
-  100% { transform: perspective(800px) rotateY(360deg) rotateX(0deg); }
-}
-.anim-cube-spin { animation: cubeSpin 12s ease-in-out infinite; }
-
-@keyframes depthFloat {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  50%      { transform: translate3d(0, -8px, 20px); }
-}
+@keyframes depthFloat { 0%,100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -8px, 20px); } }
 .anim-depth-float { animation: depthFloat 4s ease-in-out infinite; }
+.text-3d-glow { text-shadow: 0 1px 0 rgba(255,255,255,.1), 0 2px 0 rgba(255,122,0,.25), 0 4px 8px rgba(255,122,0,.3), 0 0 30px rgba(79,195,247,.35); }
 
-@keyframes textReflect {
-  0%   { background-position: 0% 0%; }
-  100% { background-position: 0% 200%; }
-}
-.text-3d {
-  background: linear-gradient(180deg, #fff 0%, #fff 45%, rgba(255,122,0,.4) 55%, transparent 75%);
-  background-size: 100% 200%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: textReflect 4s linear infinite;
-}
-
-/* شبكة 3D خلفية */
 .grid-3d {
-  position: fixed;
-  left: -50%;
-  right: -50%;
-  bottom: -30%;
-  height: 80vh;
-  background-image:
-    linear-gradient(rgba(79,195,247,.15) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(79,195,247,.15) 1px, transparent 1px);
+  position: fixed; left: -50%; right: -50%; bottom: -30%; height: 80vh;
+  background-image: linear-gradient(rgba(79,195,247,.15) 1px, transparent 1px), linear-gradient(90deg, rgba(79,195,247,.15) 1px, transparent 1px);
   background-size: 40px 40px;
   transform: perspective(600px) rotateX(65deg);
   transform-origin: bottom;
   mask-image: linear-gradient(to top, black, transparent 80%);
   -webkit-mask-image: linear-gradient(to top, black, transparent 80%);
   animation: gridMove 8s linear infinite;
-  pointer-events: none;
-  z-index: -15;
-  opacity: .55;
+  pointer-events: none; z-index: -15; opacity: .55;
 }
-@keyframes gridMove {
-  0%   { background-position: 0 0; }
-  100% { background-position: 0 40px; }
-}
+@keyframes gridMove { 0% { background-position: 0 0; } 100% { background-position: 0 40px; } }
 
-/* بطاقة 3D تنقلب عند التمرير */
-.flip-card { perspective: 1000px; }
-.flip-card-inner {
-  transition: transform .6s cubic-bezier(.2,.8,.3,1);
-  transform-style: preserve-3d;
-}
-.flip-card:hover .flip-card-inner { transform: rotateY(6deg) rotateX(4deg) translateZ(8px); }
-
-/* زر 3D */
-.btn-3d {
-  position: relative;
-  transform: translateZ(0);
-  transition: transform .18s ease, box-shadow .18s ease;
-  box-shadow: 0 6px 0 rgba(0,0,0,.35), 0 8px 20px rgba(0,0,0,.35);
-}
+.btn-3d { position: relative; transform: translateZ(0); transition: transform .18s ease, box-shadow .18s ease; box-shadow: 0 6px 0 rgba(0,0,0,.35), 0 8px 20px rgba(0,0,0,.35); }
 .btn-3d:hover { transform: translateY(-2px); box-shadow: 0 8px 0 rgba(0,0,0,.35), 0 12px 28px rgba(0,0,0,.45); }
 .btn-3d:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.35), 0 4px 12px rgba(0,0,0,.4); }
 
-/* بطاقة زجاج 3D */
-.glass-3d {
-  background: linear-gradient(135deg, rgba(255,255,255,.08), rgba(255,255,255,.02));
-  backdrop-filter: blur(18px);
-  border: 1px solid rgba(255,255,255,.12);
-  box-shadow: 0 8px 32px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.1);
-}
-
-/* شعار 3D */
-.logo-3d {
-  transform-style: preserve-3d;
-  transition: transform .4s cubic-bezier(.2,.8,.3,1);
-}
+.glass-3d { background: linear-gradient(135deg, rgba(255,255,255,.08), rgba(255,255,255,.02)); backdrop-filter: blur(18px); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 8px 32px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.1); }
+.logo-3d { transform-style: preserve-3d; transition: transform .4s cubic-bezier(.2,.8,.3,1); }
 .logo-3d:hover { transform: perspective(600px) rotateY(25deg) rotateX(-10deg); }
 
-/* رسالة 3D قوية */
-@keyframes msg3DIn {
-  0%   { opacity: 0; transform: perspective(1200px) rotateY(180deg) rotateX(10deg) translateY(10px) scale(.92); }
-  55%  { opacity: 1; transform: perspective(1200px) rotateY(-8deg) rotateX(-3deg) translateY(0) scale(1.02); }
-  100% { opacity: 1; transform: perspective(1200px) rotateY(0) rotateX(0) translateY(0) scale(1); }
-}
+@keyframes msg3DIn { 0% { opacity: 0; transform: perspective(1200px) rotateY(180deg) rotateX(10deg) translateY(10px) scale(.92); } 55% { opacity: 1; transform: perspective(1200px) rotateY(-8deg) rotateX(-3deg) translateY(0) scale(1.02); } 100% { opacity: 1; transform: perspective(1200px) rotateY(0) rotateX(0) translateY(0) scale(1); } }
 .anim-msg-3d { animation: msg3DIn .65s cubic-bezier(.2,.8,.3,1) both; }
-
-/* اهتزاز 3D */
-@keyframes wobble3D {
-  0%, 100% { transform: perspective(800px) rotateY(0) rotateX(0); }
-  25%      { transform: perspective(800px) rotateY(-6deg) rotateX(3deg); }
-  75%      { transform: perspective(800px) rotateY(6deg) rotateX(-3deg); }
-}
+@keyframes wobble3D { 0%,100% { transform: perspective(800px) rotateY(0) rotateX(0); } 25% { transform: perspective(800px) rotateY(-6deg) rotateX(3deg); } 75% { transform: perspective(800px) rotateY(6deg) rotateX(-3deg); } }
 .anim-wobble-3d { animation: wobble3D .5s ease-in-out; }
-
-/* توهج طبقات */
-@keyframes layerGlow {
-  0%, 100% { filter: drop-shadow(0 0 6px rgba(255,122,0,.4)) drop-shadow(0 0 12px rgba(79,195,247,.3)); }
-  50%      { filter: drop-shadow(0 0 14px rgba(255,122,0,.7)) drop-shadow(0 0 28px rgba(79,195,247,.6)); }
-}
+@keyframes layerGlow { 0%,100% { filter: drop-shadow(0 0 6px rgba(255,122,0,.4)) drop-shadow(0 0 12px rgba(79,195,247,.3)); } 50% { filter: drop-shadow(0 0 14px rgba(255,122,0,.7)) drop-shadow(0 0 28px rgba(79,195,247,.6)); } }
 .anim-layer-glow { animation: layerGlow 4s ease-in-out infinite; }
 
-/* بطاقات متسلسلة */
 .stagger > * { opacity: 0; animation: tiltIn .5s cubic-bezier(.2,.8,.3,1) forwards; }
 .stagger > *:nth-child(1) { animation-delay: .05s; }
 .stagger > *:nth-child(2) { animation-delay: .15s; }
@@ -542,75 +252,45 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .stagger > *:nth-child(5) { animation-delay: .45s; }
 .stagger > *:nth-child(6) { animation-delay: .55s; }
 
-/* نص بتوهج 3D */
-.text-3d-glow {
-  text-shadow:
-    0 1px 0 rgba(255,255,255,.1),
-    0 2px 0 rgba(255,122,0,.25),
-    0 4px 8px rgba(255,122,0,.3),
-    0 0 30px rgba(79,195,247,.35);
-}
-
-/* زر نسخ 3D */
-.copy-btn-3d {
-  transition: transform .18s ease, box-shadow .18s ease;
-  box-shadow: 0 2px 0 rgba(0,0,0,.3);
-}
-.copy-btn-3d:hover { transform: translateY(-1px); box-shadow: 0 4px 0 rgba(0,0,0,.3); }
-.copy-btn-3d:active { transform: translateY(1px); box-shadow: 0 1px 0 rgba(0,0,0,.3); }
-
 /* ===== شخصيات ماين كرافت ===== */
 .mobs-layer {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: -12;
+  z-index: 1;
   overflow: hidden;
 }
 
 .mob {
   position: absolute;
-  width: 90px;
-  height: 90px;
-  opacity: .35;
-  filter: drop-shadow(0 0 12px rgba(79,195,247,.35));
+  width: 100px;
+  height: 100px;
+  opacity: .55;
+  filter: drop-shadow(0 0 14px rgba(79,195,247,.45));
   image-rendering: pixelated;
 }
 
-.mob-steve     { top: 15%; left: 4%;  animation: mobFloat 6s ease-in-out infinite; }
-.mob-creeper   { top: 65%; left: 85%; animation: mobWalk 10s linear infinite, mobFloat 5s ease-in-out infinite; }
-.mob-enderman  { top: 25%; right: 5%; animation: mobFloat 7s ease-in-out infinite; }
-.mob-zombie    { top: 75%; left: 10%; animation: mobWalk 12s linear infinite, mobFloat 6s ease-in-out infinite; }
-.mob-skeleton  { top: 50%; left: 50%; animation: mobFloat 8s ease-in-out infinite, mobTilt 5s ease-in-out infinite; }
-.mob-herobrine { top: 8%; right: 30%; animation: mobGlitch 3s infinite; }
+.mob-steve     { top: 16%; left: 4%;  animation: mobFloat 6s ease-in-out infinite; }
+.mob-creeper   { top: 62%; left: 86%; animation: mobWalk 10s linear infinite, mobFloat 5s ease-in-out infinite; }
+.mob-enderman  { top: 28%; right: 6%; animation: mobFloat 7s ease-in-out infinite; }
+.mob-zombie    { top: 72%; left: 8%; animation: mobWalk 12s linear infinite, mobFloat 6s ease-in-out infinite; }
+.mob-skeleton  { top: 50%; left: 48%; animation: mobFloat 8s ease-in-out infinite, mobTilt 5s ease-in-out infinite; }
+.mob-herobrine { top: 6%; right: 32%; animation: mobGlitch 3s infinite; }
 
-@keyframes mobFloat {
-  0%, 100% { transform: translateY(0); }
-  50%      { transform: translateY(-14px); }
-}
-
-@keyframes mobWalk {
-  0%   { transform: translateX(0); }
-  50%  { transform: translateX(40px); }
-  100% { transform: translateX(0); }
-}
-
-@keyframes mobTilt {
-  0%, 100% { transform: rotate(0deg); }
-  50%      { transform: rotate(8deg); }
-}
-
+@keyframes mobFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+@keyframes mobWalk { 0% { transform: translateX(0); } 50% { transform: translateX(40px); } 100% { transform: translateX(0); } }
+@keyframes mobTilt { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(8deg); } }
 @keyframes mobGlitch {
-  0%, 100% { transform: translate(0, 0); opacity: .35; filter: drop-shadow(0 0 12px rgba(255,255,255,.4)); }
-  10%      { transform: translate(-2px, 1px); opacity: .6; filter: drop-shadow(0 0 20px rgba(255,255,255,.8)); }
-  20%      { transform: translate(2px, -1px); opacity: .25; filter: drop-shadow(0 0 10px rgba(255,255,255,.3)); }
-  30%      { transform: translate(0, 0); opacity: .5; }
-  40%      { transform: translate(-1px, -2px); opacity: .7; filter: drop-shadow(0 0 24px rgba(255,255,255,.9)); }
-  50%      { transform: translate(0, 0); opacity: .35; }
+  0%,100% { transform: translate(0,0); opacity: .55; filter: drop-shadow(0 0 14px rgba(255,255,255,.5)); }
+  10% { transform: translate(-2px,1px); opacity: .8; filter: drop-shadow(0 0 22px rgba(255,255,255,.9)); }
+  20% { transform: translate(2px,-1px); opacity: .35; filter: drop-shadow(0 0 10px rgba(255,255,255,.3)); }
+  30% { transform: translate(0,0); opacity: .6; }
+  40% { transform: translate(-1px,-2px); opacity: .85; filter: drop-shadow(0 0 26px rgba(255,255,255,1)); }
+  50% { transform: translate(0,0); opacity: .55; }
 }
 
 @media (max-width: 640px) {
-  .mob { width: 60px; height: 60px; opacity: .25; }
+  .mob { width: 64px; height: 64px; opacity: .45; }
 }
 
 /* ===== أنيميشن أقوى للردود ===== */
@@ -629,18 +309,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 .anim-user-send { animation: userSendIn .5s cubic-bezier(.2,.8,.3,1) both; }
 
-@keyframes typingOrb {
-  0%, 100% { transform: scale(1); opacity: .7; }
-  50%      { transform: scale(1.4); opacity: 1; }
-}
+@keyframes typingOrb { 0%,100% { transform: scale(1); opacity: .7; } 50% { transform: scale(1.4); opacity: 1; } }
 .typing-orb { animation: typingOrb 1s ease-in-out infinite; }
 .typing-orb:nth-child(2) { animation-delay: .2s; }
 .typing-orb:nth-child(3) { animation-delay: .4s; }
 
-/* توهج بطاقة الرد */
-.reply-card {
-  position: relative;
-}
+.reply-card { position: relative; }
 .reply-card::before {
   content: '';
   position: absolute;
@@ -653,3 +327,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   filter: blur(8px);
   opacity: .6;
 }
+
+/* ===== تحسين وضوح الشخصيات ===== */
+.mobs-layer { z-index: 0 !important; opacity: 1; }
+.mob { opacity: .55 !important; }
