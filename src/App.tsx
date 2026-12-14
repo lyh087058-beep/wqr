@@ -32,7 +32,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col relative">
-      <div className="aurora-bg" aria-hidden="true" />
+      <div className="aurora-bg anim-bg-pulse" aria-hidden="true" />
       <ParticlesBg />
 
       <header className="w-full px-4 py-4 flex items-center justify-between border-b border-white/5 backdrop-blur-sm bg-[#0A0E14]/60 sticky top-0 z-20">
@@ -51,7 +51,7 @@ export default function App() {
             ))}
           </div>
           <div className="flex items-center gap-2">
-            <span className={`w-2 h-2 rounded-full ${hasApiKey ? 'bg-green-500' : 'bg-red-500'}`} />
+            <span className={`w-2 h-2 rounded-full anim-sparkle ${hasApiKey ? 'bg-green-500' : 'bg-red-500'}`} />
             <span className="text-xs text-wqr-muted hidden sm:inline">{hasApiKey ? 'Ready' : 'No Key'}</span>
           </div>
         </div>
@@ -89,8 +89,8 @@ function Gate({ onSuccess }: { onSuccess: (token: string) => void }) {
 
   return (
     <div className="min-h-screen flex items-center justify-center px-5 relative">
-      <div className="aurora-bg" aria-hidden="true" />
-      <div className="w-full max-w-sm p-8 rounded-2xl bg-wqr-surface/90 backdrop-blur border border-white/10 anim-fade-up">
+      <div className="aurora-bg anim-bg-pulse" aria-hidden="true" />
+      <div className="w-full max-w-sm p-8 rounded-2xl bg-wqr-surface/90 backdrop-blur border border-white/10 anim-rise">
         <div className="flex items-center gap-3 mb-6 justify-center">
           <div className="anim-logo w-10 h-10 rounded-xl bg-wqr-orange flex items-center justify-center font-black text-black text-xl">W</div>
           <span className="font-bold text-lg text-white">WQR</span>
@@ -199,7 +199,7 @@ function BuilderView({ hasApiKey, token }: { hasApiKey: boolean | null; token: s
   const isSkript = result?.data?.detectedType === 'Skript';
 
   return (
-    <div className="w-full max-w-2xl px-5 py-10 text-center anim-fade-up">
+    <div className="w-full max-w-2xl px-5 py-10 text-center anim-rise">
       <div className="anim-float inline-block">
         <h1 className="text-4xl sm:text-6xl font-black tracking-tighter leading-tight mb-1 text-white">
           Build your <span className="title-gradient">Minecraft</span> creation.
@@ -239,7 +239,7 @@ function BuilderView({ hasApiKey, token }: { hasApiKey: boolean | null; token: s
       {error && <div role="alert" className="mt-4 p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm anim-shake">{error}</div>}
 
       {result && (
-        <div className="mt-6 p-6 rounded-2xl bg-wqr-surface/80 backdrop-blur border border-green-500/30 text-right anim-pop card-glow">
+        <div className="mt-6 p-6 rounded-2xl bg-wqr-surface/80 backdrop-blur border border-green-500/30 text-right anim-drop card-glow">
           <h3 className="text-green-400 font-bold text-lg mb-2">✅ تم التوليد بنجاح!</h3>
           <div className="mb-4 p-3 rounded-xl bg-wqr-blue/10 border border-wqr-blue/30 text-sm">
             <p className="text-wqr-blue font-bold mb-1">النوع المكتشف: {result.data.detectedType || 'غير محدد'}</p>
@@ -260,14 +260,15 @@ function BuilderView({ hasApiKey, token }: { hasApiKey: boolean | null; token: s
 }
 
 function ChatView({ token }: { token: string }) {
-  const [messages, setMessages] = useState<{ role: 'user' | 'ai'; text: string }[]>([
-    { role: 'ai', text: '## Welcome\n\nأهلاً بك! أنا **WQR AI**، مساعدك في **Minecraft Java**.\n\n- اسألني عن الهاكات والمودات\n- أو اطلب بلوجن أو سكربت\n\nكيف أساعدك اليوم؟' },
+  const [messages, setMessages] = useState<{ role: 'user' | 'ai'; text: string; id: number }[]>([
+    { role: 'ai', text: '## Welcome\n\nأهلاً بك! أنا **WQR AI**، مساعدك في **Minecraft Java**.\n\n- اسألني عن الهاكات والمودات\n- أو اطلب بلوجن أو سكربت\n\nكيف أساعدك اليوم؟', id: 0 },
   ]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [sessionId] = useState(() => Math.random().toString(36).substring(2, 9));
   const endRef = useRef<HTMLDivElement>(null);
   const { isListening, toggle } = useSpeech(t => setInput(p => (p ? p + ' ' + t : t)));
+  const nextId = useRef(1);
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages, isLoading]);
 
@@ -275,7 +276,7 @@ function ChatView({ token }: { token: string }) {
     if (!input.trim() || isLoading) return;
     const userMsg = input.trim();
     setInput('');
-    setMessages(prev => [...prev, { role: 'user', text: userMsg }]);
+    setMessages(prev => [...prev, { role: 'user', text: userMsg, id: nextId.current++ }]);
     setIsLoading(true);
     try {
       const res = await fetch('/api/chat', {
@@ -285,33 +286,33 @@ function ChatView({ token }: { token: string }) {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Request failed');
-      setMessages(prev => [...prev, { role: 'ai', text: data.reply }]);
+      setMessages(prev => [...prev, { role: 'ai', text: data.reply, id: nextId.current++ }]);
     } catch (err: any) {
-      setMessages(prev => [...prev, { role: 'ai', text: `⚠️ خطأ: ${err.message}` }]);
+      setMessages(prev => [...prev, { role: 'ai', text: `⚠️ خطأ: ${err.message}`, id: nextId.current++ }]);
     } finally { setIsLoading(false); }
   };
 
   return (
-    <div className="w-full max-w-3xl flex-1 flex flex-col p-4 anim-fade-up">
+    <div className="w-full max-w-3xl flex-1 flex flex-col p-4 anim-rise">
       <div className="flex-1 overflow-y-auto mb-4 space-y-3" aria-live="polite">
         {messages.map((m, i) => (
-          <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+          <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
             <div className={`max-w-[88%] p-4 rounded-2xl ${
               m.role === 'user'
-                ? 'bg-wqr-orange text-black rounded-br-sm anim-in-right'
-                : 'msg-card text-white rounded-bl-sm anim-in-left'
-            }`}>
+                ? 'bg-wqr-orange text-black rounded-br-sm anim-user-msg'
+                : 'msg-card text-white rounded-bl-sm anim-ai-msg'
+            }`} style={{ transformStyle: 'preserve-3d', perspective: 1000 }}>
               {m.role === 'user' ? <span className="text-sm leading-7 whitespace-pre-wrap">{m.text}</span> : <Markdown text={m.text} />}
             </div>
           </div>
         ))}
         {isLoading && (
-          <div className="flex justify-start anim-in-left">
-            <div className="msg-card p-4 rounded-2xl rounded-bl-sm">
-              <span className="flex gap-1.5 items-center h-5" aria-label="جاري الكتابة">
-                <span className="typing-dot w-2 h-2 bg-wqr-muted rounded-full inline-block" />
-                <span className="typing-dot w-2 h-2 bg-wqr-muted rounded-full inline-block" />
-                <span className="typing-dot w-2 h-2 bg-wqr-muted rounded-full inline-block" />
+          <div className="flex justify-start">
+            <div className="msg-card p-4 rounded-2xl rounded-bl-sm anim-ai-msg" style={{ transformStyle: 'preserve-3d' }}>
+              <span className="flex gap-2 items-center h-6" aria-label="جاري الكتابة">
+                <span className="typing-dot-2 w-2 h-2 bg-wqr-blue rounded-full inline-block" />
+                <span className="typing-dot-2 w-2 h-2 bg-wqr-orange rounded-full inline-block" />
+                <span className="typing-dot-2 w-2 h-2 bg-wqr-blue rounded-full inline-block" />
               </span>
             </div>
           </div>
@@ -327,7 +328,9 @@ function ChatView({ token }: { token: string }) {
           className="input-glow flex-1 bg-transparent px-4 text-white focus:outline-none placeholder:text-wqr-muted/70 rounded-xl"
           placeholder="اسألني أي شيء عن ماين كرافت..." />
         <button onClick={sendMessage} disabled={isLoading || !input.trim()}
-          className="btn-shine px-6 py-3 rounded-xl bg-wqr-blue text-black font-bold hover:opacity-90 transition-all duration-200 active:scale-95 disabled:opacity-50">إرسال</button>
+          className="btn-shine px-6 py-3 rounded-xl bg-wqr-blue text-black font-bold hover:opacity-90 transition-all duration-200 active:scale-95 disabled:opacity-50">
+          {isLoading ? '...' : 'إرسال'}
+        </button>
       </div>
     </div>
   );
