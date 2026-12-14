@@ -3,6 +3,7 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 import JSZip from 'jszip';
 
 const MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+const MAX_PROMPT = 20000;
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
@@ -15,7 +16,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const { prompt, version } = req.body || {};
-  if (!prompt) return res.status(400).json({ error: 'Prompt required' });
+  if (!prompt || typeof prompt !== 'string') return res.status(400).json({ error: 'Prompt required' });
+  if (prompt.length > MAX_PROMPT) {
+    return res.status(400).json({ error: `الطلب طويل جداً (الحد ${MAX_PROMPT} حرف)` });
+  }
   if (!process.env.GEMINI_API_KEY) return res.status(500).json({ error: 'API Key missing' });
 
   const mcVersion = version || '1.21.1';
@@ -23,6 +27,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const systemPrompt = `أنت خبير Minecraft Java. المستخدم وصف ما يريد. الإصدار: ${mcVersion}.
 اكتشف النوع تلقائياً: Fabric Hack Client / Fabric Mod / Spigot Plugin / Skript (الافتراضي Fabric Hack Client).
+
+إذا كان الوصف طويلاً (يتضمن عدة متطلبات أو وحدات)، فاقرأ كل التفاصيل ونفذها بدقة.
+
 أرجع الرد بهذه الصيغة بالضبط:
 ===TYPE===
 <النوع>
@@ -37,7 +44,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 ===INSTRUCTIONS===
 <خطوات البناء والاستخدام بالعربية>
 
-طلب المستخدم: "${prompt}"`;
+طلب المستخدم:
+"""
+${prompt}
+"""`;
 
   let lastError: any = null;
 

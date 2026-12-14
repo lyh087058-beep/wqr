@@ -1,5 +1,28 @@
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { useState } from 'react';
+
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  const onCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // fallback
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta);
+      setCopied(true); setTimeout(() => setCopied(false), 2000);
+    }
+  };
+  return (
+    <button onClick={onCopy} className={`copy-btn ${copied ? 'copied' : ''}`} aria-label="نسخ الكود">
+      {copied ? '✅ تم النسخ' : '📋 نسخ'}
+    </button>
+  );
+}
 
 export default function Markdown({ text }: { text: string }) {
   return (
@@ -17,19 +40,12 @@ export default function Markdown({ text }: { text: string }) {
             const isBlock = /language-/.test(className || '');
             if (!isBlock) return <code>{children}</code>;
             const lang = (className || '').replace('language-', '').trim() || 'code';
+            const codeText = String(children).replace(/\n$/, '');
             return (
               <div className="code-block">
                 <div className="code-header">
                   <span>{lang}</span>
-                  <button
-                    onClick={() => {
-                      navigator.clipboard?.writeText(String(children));
-                    }}
-                    className="text-[11px] text-wqr-blue hover:opacity-80 transition-opacity"
-                    aria-label="نسخ الكود"
-                  >
-                    نسخ
-                  </button>
+                  <CopyButton text={codeText} />
                 </div>
                 <pre>
                   <code className={className}>{children}</code>

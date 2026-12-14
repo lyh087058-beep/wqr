@@ -179,3 +179,109 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .mic-active::before, .mic-active::after { display: none; }
   .mic-waves span { animation: none; height: 12px; }
 }
+
+/* ===== إضافات: أنيميشن أقوى ===== */
+@keyframes shakeX {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+@keyframes popScale {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+@keyframes glowPulseBlue {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(79,195,247,.5); }
+  50% { box-shadow: 0 0 24px 6px rgba(79,195,247,.35); }
+}
+@keyframes glowPulseGreen {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(34,197,94,.5); }
+  50% { box-shadow: 0 0 22px 6px rgba(34,197,94,.35); }
+}
+@keyframes borderRotate {
+  0% { --angle: 0deg; }
+  100% { --angle: 360deg; }
+}
+@keyframes rainbowFlow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+@keyframes fadeInScale {
+  from { opacity: 0; transform: scale(.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.anim-shake { animation: shakeX .35s ease-in-out; }
+.anim-pop-scale { animation: popScale .35s ease-out; }
+.anim-glow-blue { animation: glowPulseBlue 2.4s ease-in-out infinite; }
+.anim-glow-green { animation: glowPulseGreen 2.4s ease-in-out infinite; }
+.anim-fade-scale { animation: fadeInScale .3s ease-out both; }
+
+/* زر النسخ */
+.copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #4FC3F7;
+  background: rgba(79,195,247,.08);
+  border: 1px solid rgba(79,195,247,.25);
+  transition: all .2s ease;
+  cursor: pointer;
+}
+.copy-btn:hover { background: rgba(79,195,247,.18); transform: translateY(-1px); }
+.copy-btn:active { transform: scale(.95); }
+.copy-btn.copied {
+  color: #4ade80;
+  background: rgba(34,197,94,.12);
+  border-color: rgba(34,197,94,.35);
+  animation: popScale .35s ease-out;
+}
+
+/* عداد الحروف */
+.char-counter {
+  font-size: 11px;
+  color: #8B95A5;
+  transition: color .2s ease;
+}
+.char-counter.warn { color: #FFB066; }
+.char-counter.danger { color: #ef4444; }
+
+/* حقول إدخال بتوهج */
+.input-glow:focus {
+  border-color: #FF7A00 !important;
+  box-shadow: 0 0 0 3px rgba(255,122,0,.15), 0 0 20px rgba(255,122,0,.25);
+  transition: all .2s ease;
+}
+
+/* زر Generate مع توهج قوي */
+.btn-generate {
+  position: relative;
+  overflow: hidden;
+}
+.btn-generate::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #FF7A00, #4FC3F7, #FF7A00);
+  background-size: 200% auto;
+  opacity: .5;
+  z-index: -1;
+  animation: rainbowFlow 3s linear infinite;
+  filter: blur(10px);
+}
+.btn-generate:hover::before { opacity: .9; }
+
+/* إطار متوهج للبطاقة أثناء التحميل */
+.loading-frame {
+  border: 1px solid rgba(79,195,247,.35);
+  box-shadow: 0 0 30px rgba(79,195,247,.15);
+}

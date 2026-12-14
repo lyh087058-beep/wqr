@@ -6,6 +6,7 @@ import FileFix from './components/FileFix';
 
 type Page = 'builder' | 'chat' | 'image' | 'filefix';
 const STORAGE_KEY = 'wqr_token';
+const MAX_PROMPT = 10000;
 
 const MC_VERSIONS = ['1.21','1.21.1','1.21.2','1.21.3','1.21.4','1.21.5','1.21.6','1.21.7','1.21.8','1.21.9','1.21.10','1.22','23.1','24.1','25.1','25.2','25.3','26.1','26.2','26.3'];
 
@@ -96,8 +97,8 @@ function Gate({ onSuccess }: { onSuccess: (token: string) => void }) {
         </div>
         <p className="text-wqr-muted text-sm text-center mb-6">هذا الموقع خاص. أدخل كلمة المرور للمتابعة.</p>
         <input type="password" value={pw} onChange={e => setPw(e.target.value)} onKeyDown={e => e.key === 'Enter' && submit()}
-          className="w-full bg-wqr-bg border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-wqr-orange" placeholder="كلمة المرور" autoFocus />
-        {error && <p className="text-red-400 text-sm mt-3 text-center">{error}</p>}
+          className="input-glow w-full bg-wqr-bg border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none" placeholder="كلمة المرور" autoFocus />
+        {error && <p className="text-red-400 text-sm mt-3 text-center anim-shake">{error}</p>}
         <button onClick={submit} disabled={loading || !pw.trim()}
           className="btn-shine mt-4 w-full py-3 rounded-xl bg-wqr-blue text-black font-bold hover:opacity-90 transition-all active:scale-95 disabled:opacity-50">
           {loading ? 'جاري التحقق...' : 'دخول'}
@@ -155,8 +156,12 @@ function BuilderView({ hasApiKey, token }: { hasApiKey: boolean | null; token: s
   const [jarUrl, setJarUrl] = useState<string | null>(null);
   const { isListening, toggle } = useSpeech(t => setPrompt(p => (p ? p + ' ' + t : t)));
 
+  const charCount = prompt.length;
+  const charClass = charCount > MAX_PROMPT * 0.9 ? 'char-counter danger' : charCount > MAX_PROMPT * 0.7 ? 'char-counter warn' : 'char-counter';
+
   const handleGenerate = async () => {
     if (!prompt.trim()) return setError('اكتب وصفاً أولاً');
+    if (charCount > MAX_PROMPT) return setError(`الطلب طويل جداً (الحد ${MAX_PROMPT} حرف)`);
     setIsLoading(true); setError(null); setResult(null); setJarUrl(null);
     try {
       const res = await fetch('/api/generate', {
@@ -206,28 +211,32 @@ function BuilderView({ hasApiKey, token }: { hasApiKey: boolean | null; token: s
       <div className="mb-4 flex flex-wrap items-center justify-center gap-2">
         <label htmlFor="mc-version" className="text-wqr-muted text-sm">إصدار ماين كرافت:</label>
         <select id="mc-version" value={version} onChange={e => setVersion(e.target.value)}
-          className="bg-wqr-surface border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-wqr-orange">
+          className="input-glow bg-wqr-surface border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none">
           {MC_VERSIONS.map(v => <option key={v} value={v}>{v}</option>)}
         </select>
         <input value={version} onChange={e => setVersion(e.target.value)}
-          className="bg-wqr-surface border border-white/10 rounded-lg px-3 py-2 text-white text-sm w-28 focus:outline-none focus:border-wqr-orange"
+          className="input-glow bg-wqr-surface border border-white/10 rounded-lg px-3 py-2 text-white text-sm w-28 focus:outline-none"
           placeholder="أو اكتب إصدار" />
       </div>
 
-      <div className="relative card-glow bg-wqr-surface/80 backdrop-blur rounded-2xl p-2 anim-border">
+      <div className={`relative card-glow bg-wqr-surface/80 backdrop-blur rounded-2xl p-2 anim-border ${isLoading ? 'loading-frame' : ''}`}>
         <label htmlFor="prompt" className="sr-only">وصف المطلوب</label>
         <textarea id="prompt" value={prompt} onChange={e => setPrompt(e.target.value)}
-          className="w-full h-32 bg-transparent p-4 text-white resize-none focus:outline-none placeholder:text-wqr-muted/70"
-          placeholder="مثال: سويلي هاك قتال قوي / اريد بلوجن للسيرفر يعطي اللاعب ذهباً عند الدخول" />
+          maxLength={MAX_PROMPT + 500}
+          className="w-full h-40 bg-transparent p-4 text-white resize-none focus:outline-none placeholder:text-wqr-muted/70"
+          placeholder="مثال: سويلي هاك قتال قوي / اريد بلوجن للسيرفر يعطي اللاعب ذهباً عند الدخول. يمكنك كتابة وصف طويل بكل التفاصيل..." />
+        <div className="absolute bottom-3 left-3">
+          <span className={charClass}>{charCount.toLocaleString()} / {MAX_PROMPT.toLocaleString()}</span>
+        </div>
         <div className="absolute bottom-3 right-3"><MicButton isListening={isListening} toggle={toggle} /></div>
       </div>
 
-      <button onClick={handleGenerate} disabled={isLoading || !hasApiKey}
-        className={`btn-shine mt-4 w-full py-4 rounded-xl bg-wqr-blue text-black font-bold text-lg hover:opacity-90 transition-all duration-200 active:scale-[.98] disabled:opacity-50 disabled:cursor-not-allowed ${isLoading ? 'anim-pulse' : ''}`}>
+      <button onClick={handleGenerate} disabled={isLoading || !hasApiKey || charCount > MAX_PROMPT}
+        className={`btn-generate btn-shine mt-4 w-full py-4 rounded-xl bg-wqr-blue text-black font-bold text-lg hover:opacity-90 transition-all duration-200 active:scale-[.98] disabled:opacity-50 disabled:cursor-not-allowed ${isLoading ? 'anim-pulse anim-glow-blue' : ''}`}>
         {isLoading ? 'جاري تحليل الطلب وبناء الكود...' : 'Generate & Download ZIP'}
       </button>
 
-      {error && <div role="alert" className="mt-4 p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm anim-fade-up">{error}</div>}
+      {error && <div role="alert" className="mt-4 p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm anim-shake">{error}</div>}
 
       {result && (
         <div className="mt-6 p-6 rounded-2xl bg-wqr-surface/80 backdrop-blur border border-green-500/30 text-right anim-pop card-glow">
@@ -240,7 +249,7 @@ function BuilderView({ hasApiKey, token }: { hasApiKey: boolean | null; token: s
           </div>
           <p className="text-wqr-muted text-sm mb-2">الملف: {result.data.fileName}</p>
           <pre className="bg-wqr-bg p-4 rounded-xl text-xs text-green-300 overflow-x-auto mb-4 max-h-40 whitespace-pre-wrap">{result.data.instructions}</pre>
-          <button onClick={downloadZip} className="btn-shine w-full py-3 rounded-xl bg-green-500 text-black font-bold hover:bg-green-400 transition-colors duration-200 active:scale-95">⬇ تحميل ZIP</button>
+          <button onClick={downloadZip} className="btn-shine anim-glow-green w-full py-3 rounded-xl bg-green-500 text-black font-bold hover:bg-green-400 transition-colors duration-200 active:scale-95">⬇ تحميل ZIP</button>
           {!isSkript && (<button onClick={handleBuildJar} className="btn-shine mt-3 w-full py-3 rounded-xl bg-wqr-blue text-black font-bold hover:opacity-90 transition-all duration-200 active:scale-95">☁️ Build JAR on Cloud</button>)}
           {isSkript && (<p className="mt-3 text-wqr-muted text-xs text-center">Skript لا يحتاج بناء JAR — حمّل الـ ZIP وضعه في مجلد السكربتات.</p>)}
           {jarUrl && (<a href={jarUrl} target="_blank" rel="noopener noreferrer" className="mt-3 block text-center text-wqr-blue underline text-sm">اضغط لمتابعة البناء وتنزيل الـ JAR →</a>)}
@@ -315,7 +324,7 @@ function ChatView({ token }: { token: string }) {
         <label htmlFor="chat-input" className="sr-only">رسالة</label>
         <input id="chat-input" value={input} onChange={e => setInput(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } }}
-          className="flex-1 bg-transparent px-4 text-white focus:outline-none placeholder:text-wqr-muted/70"
+          className="input-glow flex-1 bg-transparent px-4 text-white focus:outline-none placeholder:text-wqr-muted/70 rounded-xl"
           placeholder="اسألني أي شيء عن ماين كرافت..." />
         <button onClick={sendMessage} disabled={isLoading || !input.trim()}
           className="btn-shine px-6 py-3 rounded-xl bg-wqr-blue text-black font-bold hover:opacity-90 transition-all duration-200 active:scale-95 disabled:opacity-50">إرسال</button>
