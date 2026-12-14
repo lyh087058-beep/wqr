@@ -12,10 +12,12 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '25'
+      - name: Grant execute permission
+        run: chmod +x gradlew || true
       - name: Build with Gradle
         run: |
-          if [ -f gradlew ]; then chmod +x gradlew && ./gradlew build --no-daemon; else gradle build --no-daemon; fi
+          if [ -f gradlew ]; then ./gradlew build --no-daemon; else gradle build --no-daemon; fi
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
@@ -23,6 +25,13 @@ jobs:
           path: build/libs/*.jar
           if-no-files-found: error
 `;
+
+function getJavaVersion(mcVersion: string): number {
+  // Minecraft 26.x يحتاج Java 25
+  if (mcVersion.startsWith('26.')) return 25;
+  // 1.21.x يحتاج Java 21
+  return 21;
+}
 
 function spigotGradle(ver: string) {
   return `plugins { id 'java' }
@@ -41,24 +50,81 @@ tasks.withType(JavaCompile) { options.encoding = 'UTF-8' }
 `;
 }
 
-function fabricGradle(ver: string) {
-  return `plugins { id 'fabric-loom' version '1.6-SNAPSHOT'; id 'java' }
+function fabricBuildGradle(ver: string) {
+  const javaVer = getJavaVersion(ver);
+  // 26.x يستخدم Loom 1.18+ و Java 25
+  if (ver.startsWith('26.')) {
+    return `plugins { id 'net.fabricmc.fabric-loom' version '1.18-SNAPSHOT' }
+group = 'com.wqr.generated'
+version = '1.0.0'
+repositories { mavenCentral() }
+dependencies {
+  minecraft 'com.mojang:minecraft:${ver}'
+  implementation 'net.fabricmc:fabric-loader:0.16.14'
+  implementation 'net.fabricmc.fabric-api:fabric-api:0.135.0+${ver}'
+}
+java {
+  sourceCompatibility = JavaVersion.VERSION_${javaVer}
+  targetCompatibility = JavaVersion.VERSION_${javaVer}
+}
+`;
+  }
+  // 1.21.x يستخدم Loom remap
+  return `plugins { id 'fabric-loom' version '1.10-SNAPSHOT' }
 group = 'com.wqr.generated'
 version = '1.0.0'
 repositories { mavenCentral() }
 dependencies {
   minecraft 'com.mojang:minecraft:${ver}'
   mappings 'net.fabricmc:yarn:${ver}+build.1:v2'
-  modImplementation 'net.fabricmc:fabric-loader:0.15.6'
+  modImplementation 'net.fabricmc:fabric-loader:0.16.14'
+  modImplementation 'net.fabricmc.fabric-api:fabric-api:0.127.1+${ver}'
 }
-java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+java {
+  sourceCompatibility = JavaVersion.VERSION_${javaVer}
+  targetCompatibility = JavaVersion.VERSION_${javaVer}
+}
 `;
+}
+
+function fabricGradleProperties(ver: string) {
+  return `org.gradle.jvmargs=-Xmx2G
+org.gradle.parallel=true
+minecraft_version=${ver}
+loader_version=0.16.14
+loom_version=1.10-SNAPSHOT
+fabric_version=0.127.1+${ver}
+`;
+}
+
+function fabricSettingsGradle() {
+  return `pluginManagement {
+  repositories {
+    maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
+    mavenCentral()
+    gradlePluginPortal()
+  }
+}
+rootProject.name = 'wqr-mod'
+`;
+}
+
+function fabricModJson(fileName: string, ver: string, isClient: boolean) {
+  const modId = fileName.replace('.java', '').toLowerCase();
+  return JSON.stringify({
+    schemaVersion: 1,
+    id: modId,
+    version: '1.0.0',
+    name: modId,
+    environment: isClient ? 'client' : '*',
+    entrypoints: { main: [`com.wqr.generated.${fileName.replace('.java', '')}`] },
+    depends: { fabricloader: '>=0.15.0', minecraft: `~${ver}` },
+  }, null, 2);
 }
 
 function pickGradle(type: string, ver: string) {
   if (type === 'Spigot Plugin') return spigotGradle(ver);
-  if (type === 'Fabric Mod' || type === 'Fabric Hack Client') return fabricGradle(ver);
-  return spigotGradle(ver);
+  return fabricBuildGradle(ver);
 }
 
 async function gh(path: string, method: string, body: any, token: string) {
@@ -133,16 +199,10 @@ api-version: '${mcVersion}'
     }
 
     if (detectedType === 'Fabric Mod' || detectedType === 'Fabric Hack Client') {
-      const modId = fileName.replace('.java', '').toLowerCase();
-      files['src/main/resources/fabric.mod.json'] = JSON.stringify({
-        schemaVersion: 1,
-        id: modId,
-        version: '1.0.0',
-        name: modId,
-        environment: detectedType === 'Fabric Hack Client' ? 'client' : '*',
-        entrypoints: { main: [`com.wqr.generated.${fileName.replace('.java', '')}`] },
-        depends: { fabricloader: '>=0.15.0', minecraft: `~${mcVersion}` },
-      }, null, 2);
+      const isClient = detectedType === 'Fabric Hack Client';
+      files['settings.gradle'] = fabricSettingsGradle();
+      files['gradle.properties'] = fabricGradleProperties(mcVersion);
+      files['src/main/resources/fabric.mod.json'] = fabricModJson(fileName, mcVersion, isClient);
     }
 
     for (const [path, content] of Object.entries(files)) {
