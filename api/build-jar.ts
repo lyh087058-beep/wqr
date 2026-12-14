@@ -34,7 +34,7 @@ repositories {
   maven { url 'https://repo.papermc.io/repository/maven-public/' }
 }
 dependencies {
-  compileOnly 'org.spigotmc:spigot-api:' + '${ver}' + '-R0.1-SNAPSHOT'
+  compileOnly 'org.spigotmc:spigot-api:${ver}-R0.1-SNAPSHOT'
 }
 java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
 tasks.withType(JavaCompile) { options.encoding = 'UTF-8' }
@@ -76,13 +76,20 @@ async function gh(path: string, method: string, body: any, token: string) {
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
+  const expected = process.env.APP_PASSWORD;
+  const token = req.headers['x-wqr-token'];
+  const expectedToken = expected ? Buffer.from(expected).toString('base64') : '';
+  if (!expected || token !== expectedToken) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+
   const { fileName, code, detectedType, version } = req.body || {};
   if (!fileName || !code) return res.status(400).json({ error: 'fileName and code required' });
 
-  const token = process.env.GH_TOKEN;
+  const ghToken = process.env.GH_TOKEN;
   const owner = process.env.GH_OWNER;
   const repo = process.env.GH_REPO;
-  if (!token || !owner || !repo) return res.status(500).json({ error: 'GitHub env not configured' });
+  if (!ghToken || !owner || !repo) return res.status(500).json({ error: 'GitHub env not configured' });
 
   const mcVersion = version || '1.21.1';
   const buildId = Date.now().toString(36);
@@ -90,13 +97,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const gradle = pickGradle(detectedType, mcVersion);
 
   try {
-    const refRes = await gh(`/repos/${owner}/${repo}/git/ref/heads/main`, 'GET', null, token);
+    const refRes = await gh(`/repos/${owner}/${repo}/git/ref/heads/main`, 'GET', null, ghToken);
     let sha: string;
     if (refRes.status === 404) {
       const initRes = await gh(`/repos/${owner}/${repo}/contents/.wqr-init`, 'PUT', {
         message: 'init',
         content: Buffer.from('init').toString('base64'),
-      }, token);
+      }, ghToken);
       if (!initRes.ok) throw new Error('Init repo failed: ' + await initRes.text());
       sha = ((await initRes.json()) as any).commit.sha;
     } else if (!refRes.ok) {
@@ -108,7 +115,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const brRes = await gh(`/repos/${owner}/${repo}/git/refs`, 'POST', {
       ref: `refs/heads/${branch}`,
       sha,
-    }, token);
+    }, ghToken);
     if (!brRes.ok) throw new Error('Branch create failed: ' + await brRes.text());
 
     const files: Record<string, string> = {
@@ -132,7 +139,7 @@ api-version: '${mcVersion}'
         message: `Add ${path}`,
         content: Buffer.from(content).toString('base64'),
         branch,
-      }, token);
+      }, ghToken);
       if (!put.ok) throw new Error(`Put ${path} failed: ` + await put.text());
     }
 

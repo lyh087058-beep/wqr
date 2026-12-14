@@ -3,123 +3,144 @@ import ParticlesBg from './components/ParticlesBg';
 import Markdown from './components/Markdown';
 
 type Page = 'builder' | 'chat';
+const STORAGE_KEY = 'wqr_token';
 
-const MC_VERSIONS = [
-  '1.21', '1.21.1', '1.21.2', '1.21.3', '1.21.4', '1.21.5',
-  '1.21.6', '1.21.7', '1.21.8', '1.21.9', '1.21.10',
-  '1.22', '23.1', '24.1', '25.1', '25.2', '25.3',
-  '26.1', '26.2', '26.3',
-];
+const MC_VERSIONS = ['1.21','1.21.1','1.21.2','1.21.3','1.21.4','1.21.5','1.21.6','1.21.7','1.21.8','1.21.9','1.21.10','1.22','23.1','24.1','25.1','25.2','25.3','26.1','26.2','26.3'];
 
 export default function App() {
+  const [token, setToken] = useState<string | null>(() => localStorage.getItem(STORAGE_KEY));
   const [page, setPage] = useState<Page>('builder');
   const [hasApiKey, setHasApiKey] = useState<boolean | null>(null);
 
   useEffect(() => {
-    fetch('/api/health').then(r => r.json()).then(d => setHasApiKey(d.hasApiKey)).catch(() => setHasApiKey(false));
-  }, []);
+    if (!token) return;
+    fetch('/api/health', { headers: { 'x-wqr-token': token } })
+      .then(r => r.json()).then(d => setHasApiKey(d.hasApiKey)).catch(() => setHasApiKey(false));
+  }, [token]);
+
+  if (!token) return <Gate onSuccess={t => { localStorage.setItem(STORAGE_KEY, t); setToken(t); }} />;
 
   return (
     <div className="min-h-screen flex flex-col relative">
       <div className="aurora-bg" aria-hidden="true" />
       <ParticlesBg />
-
       <header className="w-full px-5 py-4 flex items-center justify-between border-b border-white/5 backdrop-blur-sm bg-[#0A0E14]/60 sticky top-0 z-20">
         <div className="flex items-center gap-3">
           <div className="anim-logo w-10 h-10 rounded-xl bg-wqr-orange flex items-center justify-center font-black text-black text-xl">W</div>
           <span className="font-bold text-lg tracking-tight text-white">WQR</span>
         </div>
         <div className="flex items-center gap-3">
-          <div className="flex bg-wqr-surface rounded-xl p-1 border border-white/10" role="tablist" aria-label="Sections">
+          <div className="flex bg-wqr-surface rounded-xl p-1 border border-white/10" role="tablist">
             <button role="tab" aria-selected={page === 'builder'} onClick={() => setPage('builder')}
               className={`px-4 py-2 rounded-lg text-sm font-bold transition-all duration-200 ${page === 'builder' ? 'bg-wqr-orange text-black' : 'text-wqr-muted hover:text-white'}`}>Builder</button>
             <button role="tab" aria-selected={page === 'chat'} onClick={() => setPage('chat')}
               className={`px-4 py-2 rounded-lg text-sm font-bold transition-all duration-200 ${page === 'chat' ? 'bg-wqr-blue text-black' : 'text-wqr-muted hover:text-white'}`}>AI Chat</button>
           </div>
-          <div className="flex items-center gap-2" aria-live="polite">
+          <div className="flex items-center gap-2">
             <span className={`w-2 h-2 rounded-full ${hasApiKey ? 'bg-green-500' : 'bg-red-500'}`} />
             <span className="text-xs text-wqr-muted hidden sm:inline">{hasApiKey ? 'Ready' : 'No Key'}</span>
           </div>
         </div>
       </header>
-
       <main className="flex-1 flex flex-col items-center relative z-10">
-        {page === 'builder' ? <BuilderView hasApiKey={hasApiKey} /> : <ChatView />}
+        {page === 'builder' ? <BuilderView hasApiKey={hasApiKey} token={token} /> : <ChatView token={token} />}
       </main>
     </div>
   );
 }
 
-/* ================= Hook للصوت ================= */
+function Gate({ onSuccess }: { onSuccess: (token: string) => void }) {
+  const [pw, setPw] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const submit = async () => {
+    if (!pw.trim()) return;
+    setLoading(true); setError(null);
+    try {
+      const r = await fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: pw }),
+      });
+      const j = await r.json();
+      if (!r.ok || !j.ok) throw new Error('كلمة المرور غير صحيحة');
+      onSuccess(j.token);
+    } catch (e: any) {
+      setError(e.message);
+    } finally { setLoading(false); }
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center px-5 relative">
+      <div className="aurora-bg" aria-hidden="true" />
+      <div className="w-full max-w-sm p-8 rounded-2xl bg-wqr-surface/90 backdrop-blur border border-white/10 anim-fade-up">
+        <div className="flex items-center gap-3 mb-6 justify-center">
+          <div className="anim-logo w-10 h-10 rounded-xl bg-wqr-orange flex items-center justify-center font-black text-black text-xl">W</div>
+          <span className="font-bold text-lg text-white">WQR</span>
+        </div>
+        <p className="text-wqr-muted text-sm text-center mb-6">هذا الموقع خاص. أدخل كلمة المرور للمتابعة.</p>
+        <input
+          type="password"
+          value={pw}
+          onChange={e => setPw(e.target.value)}
+          onKeyDown={e => e.key === 'Enter' && submit()}
+          className="w-full bg-wqr-bg border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-wqr-orange"
+          placeholder="كلمة المرور"
+          autoFocus
+        />
+        {error && <p className="text-red-400 text-sm mt-3 text-center">{error}</p>}
+        <button
+          onClick={submit}
+          disabled={loading || !pw.trim()}
+          className="btn-shine mt-4 w-full py-3 rounded-xl bg-wqr-blue text-black font-bold hover:opacity-90 transition-all active:scale-95 disabled:opacity-50"
+        >
+          {loading ? 'جاري التحقق...' : 'دخول'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function useSpeech(onResult: (text: string) => void) {
   const [isListening, setIsListening] = useState(false);
   const [supported, setSupported] = useState(true);
   const recRef = useRef<any>(null);
   const cbRef = useRef(onResult);
   cbRef.current = onResult;
-
   useEffect(() => {
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SR) { setSupported(false); return; }
     const rec = new SR();
-    rec.continuous = true;
-    rec.interimResults = true;
-    rec.lang = 'ar-IQ';
+    rec.continuous = true; rec.interimResults = true; rec.lang = 'ar-IQ';
     rec.onresult = (e: any) => {
       let final = '';
-      for (let i = e.resultIndex; i < e.results.length; ++i) {
-        if (e.results[i].isFinal) final += e.results[i][0].transcript;
-      }
+      for (let i = e.resultIndex; i < e.results.length; ++i) if (e.results[i].isFinal) final += e.results[i][0].transcript;
       if (final) cbRef.current(final);
     };
     rec.onerror = () => setIsListening(false);
     rec.onend = () => setIsListening(false);
     recRef.current = rec;
   }, []);
-
   const toggle = useCallback(() => {
-    if (!supported || !recRef.current) return alert('المتصفح لا يدعم الإدخال الصوتي. استخدم Chrome على الرابط الآمن.');
-    if (isListening) { recRef.current.stop(); setIsListening(false); }
-    else { recRef.current.start(); setIsListening(true); }
+    if (!supported || !recRef.current) return alert('المتصفح لا يدعم الإدخال الصوتي.');
+    if (isListening) { recRef.current.stop(); setIsListening(false); } else { recRef.current.start(); setIsListening(true); }
   }, [isListening, supported]);
-
   return { isListening, toggle, supported };
 }
 
-const MicIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
-    <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
-    <line x1="12" x2="12" y1="19" y2="22"/>
-  </svg>
-);
-
-const MicWaves = () => (
-  <span className="mic-waves" aria-hidden="true">
-    <span></span><span></span><span></span><span></span><span></span>
-  </span>
-);
-
-/* زر المايكروفون الموحد */
+const MicIcon = () => (<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>);
+const MicWaves = () => (<span className="mic-waves" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></span>);
 function MicButton({ isListening, toggle }: { isListening: boolean; toggle: () => void }) {
   return (
-    <button
-      onClick={toggle}
-      aria-label={isListening ? 'إيقاف الاستماع' : 'بدء الإدخال الصوتي'}
-      aria-pressed={isListening}
-      className={`p-3 rounded-xl transition-all duration-200 active:scale-95 ${
-        isListening
-          ? 'bg-red-500 text-white mic-active'
-          : 'bg-wqr-bg text-wqr-muted hover:text-white hover:bg-wqr-surface border border-white/5'
-      }`}
-    >
+    <button onClick={toggle} aria-label={isListening ? 'إيقاف الاستماع' : 'بدء الإدخال الصوتي'} aria-pressed={isListening}
+      className={`p-3 rounded-xl transition-all duration-200 active:scale-95 ${isListening ? 'bg-red-500 text-white mic-active' : 'bg-wqr-bg text-wqr-muted hover:text-white hover:bg-wqr-surface border border-white/5'}`}>
       {isListening ? <MicWaves /> : <MicIcon />}
     </button>
   );
 }
 
-/* ================= Builder ================= */
-function BuilderView({ hasApiKey }: { hasApiKey: boolean | null }) {
+function BuilderView({ hasApiKey, token }: { hasApiKey: boolean | null; token: string }) {
   const [prompt, setPrompt] = useState('');
   const [version, setVersion] = useState('1.21.1');
   const [isLoading, setIsLoading] = useState(false);
@@ -134,17 +155,13 @@ function BuilderView({ hasApiKey }: { hasApiKey: boolean | null }) {
     try {
       const res = await fetch('/api/generate', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-wqr-token': token },
         body: JSON.stringify({ prompt, version }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'فشل التوليد');
       setResult(data);
-    } catch (err: any) {
-      setError(err.message);
-    } finally {
-      setIsLoading(false);
-    }
+    } catch (err: any) { setError(err.message); } finally { setIsLoading(false); }
   };
 
   const downloadZip = () => {
@@ -160,20 +177,12 @@ function BuilderView({ hasApiKey }: { hasApiKey: boolean | null }) {
     try {
       const r = await fetch('/api/build-jar', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fileName: result.data.fileName,
-          code: result.data.code,
-          detectedType: result.data.detectedType,
-          version,
-        }),
+        headers: { 'Content-Type': 'application/json', 'x-wqr-token': token },
+        body: JSON.stringify({ fileName: result.data.fileName, code: result.data.code, detectedType: result.data.detectedType, version }),
       });
       const j = await r.json();
-      if (r.ok) setJarUrl(j.actionsUrl);
-      else alert('Build error: ' + (j.error || 'unknown'));
-    } catch (e: any) {
-      alert('Build error: ' + e.message);
-    }
+      if (r.ok) setJarUrl(j.actionsUrl); else alert('Build error: ' + (j.error || 'unknown'));
+    } catch (e: any) { alert('Build error: ' + e.message); }
   };
 
   const isSkript = result?.data?.detectedType === 'Skript';
@@ -184,9 +193,7 @@ function BuilderView({ hasApiKey }: { hasApiKey: boolean | null }) {
         Build your <span className="title-gradient">Minecraft</span> creation.
       </h1>
       <div className="title-underline" aria-hidden="true" />
-      <p className="text-wqr-muted text-sm mb-8">
-        اكتب طلبك بلغتك. الذكاء الاصطناعي يكتشف النوع والإصدار تلقائياً.
-      </p>
+      <p className="text-wqr-muted text-sm mb-8">اكتب طلبك بلغتك. الذكاء الاصطناعي يكتشف النوع والإصدار تلقائياً.</p>
 
       <div className="mb-4 flex flex-wrap items-center justify-center gap-2">
         <label htmlFor="mc-version" className="text-wqr-muted text-sm">إصدار ماين كرافت:</label>
@@ -204,9 +211,7 @@ function BuilderView({ hasApiKey }: { hasApiKey: boolean | null }) {
         <textarea id="prompt" value={prompt} onChange={e => setPrompt(e.target.value)}
           className="w-full h-32 bg-transparent p-4 text-white resize-none focus:outline-none placeholder:text-wqr-muted/70"
           placeholder="مثال: سويلي هاك قتال قوي / اريد بلوجن للسيرفر يعطي اللاعب ذهباً عند الدخول" />
-        <div className="absolute bottom-3 right-3">
-          <MicButton isListening={isListening} toggle={toggle} />
-        </div>
+        <div className="absolute bottom-3 right-3"><MicButton isListening={isListening} toggle={toggle} /></div>
       </div>
 
       <button onClick={handleGenerate} disabled={isLoading || !hasApiKey}
@@ -214,53 +219,30 @@ function BuilderView({ hasApiKey }: { hasApiKey: boolean | null }) {
         {isLoading ? 'جاري تحليل الطلب وبناء الكود...' : 'Generate & Download ZIP'}
       </button>
 
-      {error && (
-        <div role="alert" className="mt-4 p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm anim-fade-up">{error}</div>
-      )}
+      {error && <div role="alert" className="mt-4 p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm anim-fade-up">{error}</div>}
 
       {result && (
         <div className="mt-6 p-6 rounded-2xl bg-wqr-surface/80 backdrop-blur border border-green-500/30 text-right anim-fade-up card-glow">
           <h3 className="text-green-400 font-bold text-lg mb-2">✅ تم التوليد بنجاح!</h3>
-
           <div className="mb-4 p-3 rounded-xl bg-wqr-blue/10 border border-wqr-blue/30 text-sm">
             <p className="text-wqr-blue font-bold mb-1">النوع المكتشف: {result.data.detectedType || 'غير محدد'}</p>
             <p className="text-wqr-muted">الإصدار: {result.data.version || version}</p>
             {result.data.reason && <p className="text-wqr-muted">السبب: {result.data.reason}</p>}
             <p className="text-white mt-2">هل تريد أن أبني المشروع بهذه الصيغة؟</p>
           </div>
-
           <p className="text-wqr-muted text-sm mb-2">الملف: {result.data.fileName}</p>
           <pre className="bg-wqr-bg p-4 rounded-xl text-xs text-green-300 overflow-x-auto mb-4 max-h-40 whitespace-pre-wrap">{result.data.instructions}</pre>
-
-          <button onClick={downloadZip}
-            className="btn-shine w-full py-3 rounded-xl bg-green-500 text-black font-bold hover:bg-green-400 transition-colors duration-200 active:scale-95">
-            ⬇ تحميل ZIP
-          </button>
-
-          {!isSkript && (
-            <button onClick={handleBuildJar}
-              className="btn-shine mt-3 w-full py-3 rounded-xl bg-wqr-blue text-black font-bold hover:opacity-90 transition-all duration-200 active:scale-95">
-              ☁️ Build JAR on Cloud
-            </button>
-          )}
-
-          {isSkript && (
-            <p className="mt-3 text-wqr-muted text-xs text-center">Skript لا يحتاج بناء JAR — حمّل الـ ZIP وضعه في مجلد السكربتات.</p>
-          )}
-
-          {jarUrl && (
-            <a href={jarUrl} target="_blank" rel="noopener noreferrer" className="mt-3 block text-center text-wqr-blue underline text-sm">
-              اضغط لمتابعة البناء وتنزيل الـ JAR →
-            </a>
-          )}
+          <button onClick={downloadZip} className="btn-shine w-full py-3 rounded-xl bg-green-500 text-black font-bold hover:bg-green-400 transition-colors duration-200 active:scale-95">⬇ تحميل ZIP</button>
+          {!isSkript && (<button onClick={handleBuildJar} className="btn-shine mt-3 w-full py-3 rounded-xl bg-wqr-blue text-black font-bold hover:opacity-90 transition-all duration-200 active:scale-95">☁️ Build JAR on Cloud</button>)}
+          {isSkript && (<p className="mt-3 text-wqr-muted text-xs text-center">Skript لا يحتاج بناء JAR — حمّل الـ ZIP وضعه في مجلد السكربتات.</p>)}
+          {jarUrl && (<a href={jarUrl} target="_blank" rel="noopener noreferrer" className="mt-3 block text-center text-wqr-blue underline text-sm">اضغط لمتابعة البناء وتنزيل الـ JAR →</a>)}
         </div>
       )}
     </div>
   );
 }
 
-/* ================= Chat ================= */
-function ChatView() {
+function ChatView({ token }: { token: string }) {
   const [messages, setMessages] = useState<{ role: 'user' | 'ai'; text: string }[]>([
     { role: 'ai', text: 'أهلاً بك! أنا **WQR AI**، مساعدك في ماين كرافت.\n\nكيف أساعدك اليوم؟' },
   ]);
@@ -281,7 +263,7 @@ function ChatView() {
     try {
       const res = await fetch('/api/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-wqr-token': token },
         body: JSON.stringify({ message: userMsg, sessionId }),
       });
       const data = await res.json();
@@ -289,9 +271,7 @@ function ChatView() {
       setMessages(prev => [...prev, { role: 'ai', text: data.reply }]);
     } catch (err: any) {
       setMessages(prev => [...prev, { role: 'ai', text: `⚠️ خطأ: ${err.message}` }]);
-    } finally {
-      setIsLoading(false);
-    }
+    } finally { setIsLoading(false); }
   };
 
   return (
@@ -307,17 +287,12 @@ function ChatView() {
         {isLoading && (
           <div className="flex justify-start anim-in-left">
             <div className="bg-wqr-surface/90 p-4 rounded-2xl rounded-bl-sm border border-white/5">
-              <span className="flex gap-1.5 items-center h-5" aria-label="جاري الكتابة">
-                <span className="typing-dot w-2 h-2 bg-wqr-muted rounded-full inline-block" />
-                <span className="typing-dot w-2 h-2 bg-wqr-muted rounded-full inline-block" />
-                <span className="typing-dot w-2 h-2 bg-wqr-muted rounded-full inline-block" />
-              </span>
+              <span className="flex gap-1.5 items-center h-5"><span className="typing-dot w-2 h-2 bg-wqr-muted rounded-full inline-block" /><span className="typing-dot w-2 h-2 bg-wqr-muted rounded-full inline-block" /><span className="typing-dot w-2 h-2 bg-wqr-muted rounded-full inline-block" /></span>
             </div>
           </div>
         )}
         <div ref={endRef} />
       </div>
-
       <div className="flex gap-2 bg-wqr-surface/90 backdrop-blur p-2 rounded-2xl border border-white/10">
         <MicButton isListening={isListening} toggle={toggle} />
         <label htmlFor="chat-input" className="sr-only">رسالة</label>
@@ -326,9 +301,7 @@ function ChatView() {
           className="flex-1 bg-transparent px-4 text-white focus:outline-none placeholder:text-wqr-muted/70"
           placeholder="اسألني أي شيء عن ماين كرافت..." />
         <button onClick={sendMessage} disabled={isLoading || !input.trim()}
-          className="btn-shine px-6 py-3 rounded-xl bg-wqr-blue text-black font-bold hover:opacity-90 transition-all duration-200 active:scale-95 disabled:opacity-50">
-          إرسال
-        </button>
+          className="btn-shine px-6 py-3 rounded-xl bg-wqr-blue text-black font-bold hover:opacity-90 transition-all duration-200 active:scale-95 disabled:opacity-50">إرسال</button>
       </div>
     </div>
   );

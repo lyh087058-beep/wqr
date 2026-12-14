@@ -6,6 +6,14 @@ const MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.0-fl
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+
+  const expected = process.env.APP_PASSWORD;
+  const token = req.headers['x-wqr-token'];
+  const expectedToken = expected ? Buffer.from(expected).toString('base64') : '';
+  if (!expected || token !== expectedToken) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+
   const { prompt, version } = req.body || {};
   if (!prompt) return res.status(400).json({ error: 'Prompt required' });
   if (!process.env.GEMINI_API_KEY) return res.status(500).json({ error: 'API Key missing' });
@@ -13,37 +21,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const mcVersion = version || '1.21.1';
   const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
-  const systemPrompt = `أنت خبير Minecraft Java. المستخدم وصف ما يريد بالعربية أو الإنجليزية بدون تحديد النوع.
-الإصدار المستهدف من ماين كرافت: ${mcVersion}
-مهمتك:
-1) اكتشف النوع تلقائياً من الطلب:
-   - "hack" أو "client" → Fabric Hack Client
-   - "mod" → Fabric Mod
-   - "plugin" → Spigot Plugin
-   - "script" → Skript
-   - غير واضح → Fabric Hack Client
-2) اجعل الكود متوافقاً مع إصدار Minecraft ${mcVersion} (استخدم APIs وmappings المناسبة إن أمكن).
-3) في GRADLE، استخدم الإصدار ${mcVersion} (spigot-api أو minecraft/yarn حسب النوع) إذا كنت تعرف الصيغة الصحيحة، وإلا اترك القالب الافتراضي.
-
-أرجع الرد بهذه الصيغة بالضبط بدون أي نص إضافي قبل أو بعد:
+  const systemPrompt = `أنت خبير Minecraft Java. المستخدم وصف ما يريد. الإصدار: ${mcVersion}.
+اكتشف النوع تلقائياً: Fabric Hack Client / Fabric Mod / Spigot Plugin / Skript (الافتراضي Fabric Hack Client).
+أرجع الرد بهذه الصيغة بالضبط:
 ===TYPE===
-Fabric Hack Client
+<النوع>
 ===WHY===
-سبب قصير بالعربية (سطر واحد)
+<سبب قصير بالعربية>
 ===FILE===
-Main.java
+<اسم الملف>
 ===CODE===
-public class Main { ... كود كامل ... }
+<كود كامل صالح للترجمة، لا TODO>
 ===GRADLE===
-plugins { ... }
+<build.gradle مناسب للنوع والإصدار ${mcVersion}>
 ===INSTRUCTIONS===
-خطوات البناء والاستخدام بالعربية
-
-قواعد:
-- الكود كامل وصالح للترجمة. لا "..." ولا TODO.
-- Skript: FILE = script.sk، CODE = كود Skript كامل.
-- Spigot: أضف plugin.yml ضمن INSTRUCTIONS.
-- اجعل GRADLE مناسباً للنوع والإصدار ${mcVersion}.
+<خطوات البناء والاستخدام بالعربية>
 
 طلب المستخدم: "${prompt}"`;
 
@@ -65,8 +57,8 @@ plugins { ... }
       if (!fileMatch || !codeMatch) throw new Error('AI reply format error');
 
       const data = {
-        detectedType: (typeMatch ? typeMatch[1].trim() : 'Fabric Hack Client') as string,
-        reason: (whyMatch ? whyMatch[1].trim() : '') as string,
+        detectedType: (typeMatch ? typeMatch[1].trim() : 'Fabric Hack Client'),
+        reason: (whyMatch ? whyMatch[1].trim() : ''),
         fileName: fileMatch[1].trim(),
         code: codeMatch[1].trim(),
         gradle: gradleMatch ? gradleMatch[1].trim() : '',
@@ -89,5 +81,5 @@ plugins { ... }
     }
   }
 
-  res.status(503).json({ error: 'كل الموديلات مشغولة. حاول مرة أخرى بعد دقيقة. (' + (lastError?.message || 'unknown') + ')' });
+  res.status(503).json({ error: 'كل الموديلات مشغولة.' });
 }
