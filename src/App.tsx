@@ -10,11 +10,52 @@ import { pickVoice, cleanForSpeech } from './tts';
 type Page = 'builder' | 'chat' | 'filefix';
 type ChatMode = 'general' | 'minecraft' | 'iraqi';
 
+type ChatMessage = { role: 'user' | 'ai'; text: string; id: number };
+type Chat = {
+  id: string;
+  mode: ChatMode;
+  title: string;
+  createdAt: number;
+  messages: ChatMessage[];
+};
+
 const STORAGE_KEY = 'wqr_token';
+const CHATS_KEY = 'wqr_chats_v1';
+const CURRENT_CHAT_KEY = 'wqr_current_chat_id';
 const MAX_PROMPT = 10000;
 const TTS_ENABLED_KEY = 'wqr_tts_enabled';
 
 const MC_VERSIONS = ['1.21','1.21.1','1.21.2','1.21.3','1.21.4','1.21.5','1.21.6','1.21.7','1.21.8','1.21.9','1.21.10','1.22','23.1','24.1','25.1','25.2','25.3','26.1','26.2','26.3'];
+
+function uid() { return Math.random().toString(36).slice(2, 10); }
+
+function loadChats(): Chat[] {
+  try {
+    const raw = localStorage.getItem(CHATS_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch {}
+  return [];
+}
+
+function saveChats(chats: Chat[]) {
+  try { localStorage.setItem(CHATS_KEY, JSON.stringify(chats)); } catch {}
+}
+
+function defaultGreeting(mode: ChatMode, t: (k: string) => string): string {
+  if (mode === 'minecraft') return t('chat_greeting_minecraft');
+  if (mode === 'iraqi') return t('chat_greeting_iraqi');
+  return t('chat_greeting_general');
+}
+
+function newChatRecord(mode: ChatMode, t: (k: string) => string): Chat {
+  return {
+    id: uid(),
+    mode,
+    title: '',
+    createdAt: Date.now(),
+    messages: [{ role: 'ai', text: defaultGreeting(mode, t), id: 0 }],
+  };
+}
 
 export default function App() {
   return (
@@ -128,7 +169,7 @@ function Gate({ onSuccess }: { onSuccess: (token: string) => void }) {
   );
 }
 
-/* ===== Speech Recognition (Press-and-Hold) ===== */
+/* ===== Speech Recognition ===== */
 function useSpeechPressAndHold(onResult: (text: string) => void) {
   const [isListening, setIsListening] = useState(false);
   const [interim, setInterim] = useState('');
@@ -158,10 +199,7 @@ function useSpeechPressAndHold(onResult: (text: string) => void) {
         else interimText += e.results[i][0].transcript;
       }
       setInterim(interimText);
-      if (final) {
-        cbRef.current(final);
-        setInterim('');
-      }
+      if (final) { cbRef.current(final); setInterim(''); }
     };
 
     rec.onerror = (e: any) => {
@@ -174,9 +212,7 @@ function useSpeechPressAndHold(onResult: (text: string) => void) {
     rec.onend = () => {
       if (!userStoppedRef.current && restartCountRef.current < 5) {
         restartCountRef.current++;
-        setTimeout(() => {
-          try { rec.start(); } catch {}
-        }, 100);
+        setTimeout(() => { try { rec.start(); } catch {} }, 100);
       } else {
         setIsListening(false);
         setInterim('');
@@ -188,10 +224,7 @@ function useSpeechPressAndHold(onResult: (text: string) => void) {
   }, []);
 
   const start = useCallback(() => {
-    if (!supported || !recRef.current) {
-      alert('المتصفح لا يدعم الإدخال الصوتي.');
-      return;
-    }
+    if (!supported || !recRef.current) { alert('المتصفح لا يدعم الإدخال الصوتي.'); return; }
     userStoppedRef.current = false;
     restartCountRef.current = 0;
     try { recRef.current.start(); setIsListening(true); } catch {}
@@ -207,7 +240,7 @@ function useSpeechPressAndHold(onResult: (text: string) => void) {
   return { isListening, start, stop, supported, interim };
 }
 
-/* ===== Text-to-Speech ===== */
+/* ===== TTS ===== */
 function useTTS() {
   const [enabled, setEnabled] = useState<boolean>(() => localStorage.getItem(TTS_ENABLED_KEY) !== 'off');
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
@@ -246,12 +279,8 @@ function useTTS() {
     const voice = pickVoice(voices, langCode, isIraqi);
 
     const utter = new SpeechSynthesisUtterance(clean);
-    if (voice) {
-      utter.voice = voice;
-      utter.lang = voice.lang;
-    } else {
-      utter.lang = langCode === 'en' ? 'en-US' : 'ar-SA';
-    }
+    if (voice) { utter.voice = voice; utter.lang = voice.lang; }
+    else { utter.lang = langCode === 'en' ? 'en-US' : 'ar-SA'; }
 
     if (isIraqi) { utter.pitch = 0.55; utter.rate = 0.9; }
     else if (langCode === 'en') { utter.pitch = 0.85; utter.rate = 1; }
@@ -267,6 +296,8 @@ function useTTS() {
 
 const MicIcon = () => (<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>);
 const MicWaves = () => (<span className="mic-waves" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></span>);
+const MenuIcon = () => (<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>);
+const TrashIcon = () => (<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>);
 
 function MicButton({ isListening, start, stop }: { isListening: boolean; start: () => void; stop: () => void }) {
   const activePointerRef = useRef<number | null>(null);
@@ -396,7 +427,7 @@ function BuilderView({ hasApiKey, token }: { hasApiKey: boolean | null; token: s
       </div>
 
       <button onClick={handleGenerate} disabled={isLoading || !hasApiKey || charCount > MAX_PROMPT}
-        className={`btn-shine mt-4 w-full py-4 rounded-xl bg-wqr-blue text-black font-bold text-lg hover:opacity-90 transition-all duration-200 active:scale-[.98] disabled:opacity-50 disabled:cursor-not-allowed`}>
+        className="btn-shine mt-4 w-full py-4 rounded-xl bg-wqr-blue text-black font-bold text-lg hover:opacity-90 transition-all duration-200 active:scale-[.98] disabled:opacity-50 disabled:cursor-not-allowed">
         {isLoading ? t('builder_generating') : t('builder_generate')}
       </button>
 
@@ -426,16 +457,18 @@ function BuilderView({ hasApiKey, token }: { hasApiKey: boolean | null; token: s
 function ChatView({ token }: { token: string }) {
   const { t, lang } = useLang();
   const [mode, setMode] = useState<ChatMode>('general');
+  const [chats, setChats] = useState<Chat[]>(() => loadChats());
+  const [currentChatId, setCurrentChatId] = useState<string | null>(() => localStorage.getItem(CURRENT_CHAT_KEY));
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const currentChat = chats.find(c => c.id === currentChatId) || null;
+  const messages = currentChat?.messages || [{ role: 'ai', text: defaultGreeting(mode, t), id: 0 }];
 
   const isMinecraft = mode === 'minecraft';
   const isIraqi = mode === 'iraqi';
   const endpoint = isMinecraft ? '/api/chat-minecraft' : isIraqi ? '/api/chat-iraqi' : '/api/chat';
-  const initialGreeting = isMinecraft ? t('chat_greeting_minecraft') : isIraqi ? t('chat_greeting_iraqi') : t('chat_greeting_general');
   const placeholder = isMinecraft ? t('chat_placeholder_minecraft') : isIraqi ? t('chat_placeholder_iraqi') : t('chat_placeholder_general');
 
-  const [messages, setMessages] = useState<{ role: 'user' | 'ai'; text: string; id: number }[]>([
-    { role: 'ai', text: initialGreeting, id: 0 },
-  ]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [sessionId, setSessionId] = useState(() => Math.random().toString(36).substring(2, 9));
@@ -444,21 +477,43 @@ function ChatView({ token }: { token: string }) {
   const nextId = useRef(1);
   const tts = useTTS();
 
+  useEffect(() => { saveChats(chats); }, [chats]);
+
+  useEffect(() => {
+    if (currentChatId) localStorage.setItem(CURRENT_CHAT_KEY, currentChatId);
+    else localStorage.removeItem(CURRENT_CHAT_KEY);
+  }, [currentChatId]);
+
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages, isLoading]);
 
-  const newChat = () => {
+  useEffect(() => {
+    if (messages.length) nextId.current = Math.max(...messages.map(m => m.id)) + 1;
+  }, [currentChatId]);
+
+  const createNewChat = (m: ChatMode) => {
     tts.stop();
-    setMessages([{ role: 'ai', text: initialGreeting, id: 0 }]);
-    nextId.current = 1;
+    const chat = newChatRecord(m, t);
+    setChats(prev => [chat, ...prev]);
+    setCurrentChatId(chat.id);
     setSessionId(Math.random().toString(36).substring(2, 9));
+    setDrawerOpen(false);
+    setMode(m);
   };
 
   const switchMode = (m: ChatMode) => {
     tts.stop();
     setMode(m);
-    setMessages([{ role: 'ai', text: m === 'minecraft' ? t('chat_greeting_minecraft') : m === 'iraqi' ? t('chat_greeting_iraqi') : t('chat_greeting_general'), id: 0 }]);
-    nextId.current = 1;
-    setSessionId(Math.random().toString(36).substring(2, 9));
+    if (!currentChat || currentChat.messages.length <= 1) {
+      // إذا المحادثة الحالية فارغة (رسالة افتتاحية فقط) — نغير فقط
+      if (currentChat) {
+        setChats(prev => prev.map(c => c.id === currentChat.id
+          ? { ...c, mode: m, messages: [{ role: 'ai', text: defaultGreeting(m, t), id: 0 }] }
+          : c));
+      }
+    } else {
+      // فيه رسائل — نبدأ محادثة جديدة
+      createNewChat(m);
+    }
   };
 
   const sendMessage = async () => {
@@ -466,7 +521,27 @@ function ChatView({ token }: { token: string }) {
     tts.stop();
     const userMsg = input.trim();
     setInput('');
-    setMessages(prev => [...prev, { role: 'user', text: userMsg, id: nextId.current++ }]);
+
+    let chatId = currentChatId;
+    let workingChats = chats;
+    if (!chatId || !chats.find(c => c.id === chatId)) {
+      const chat = newChatRecord(mode, t);
+      chat.title = userMsg.slice(0, 40);
+      workingChats = [chat, ...chats];
+      chatId = chat.id;
+      setChats(workingChats);
+      setCurrentChatId(chatId);
+      setSessionId(Math.random().toString(36).substring(2, 9));
+    }
+
+    // إضافة رسالة المستخدم
+    setChats(prev => prev.map(c => {
+      if (c.id !== chatId) return c;
+      const updated = { ...c, messages: [...c.messages, { role: 'user' as const, text: userMsg, id: nextId.current++ }] };
+      if (!c.title) updated.title = userMsg.slice(0, 40);
+      return updated;
+    }));
+
     setIsLoading(true);
     try {
       const res = await fetch(endpoint, {
@@ -476,11 +551,40 @@ function ChatView({ token }: { token: string }) {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed');
-      setMessages(prev => [...prev, { role: 'ai', text: data.reply, id: nextId.current++ }]);
+      setChats(prev => prev.map(c => c.id === chatId
+        ? { ...c, messages: [...c.messages, { role: 'ai' as const, text: data.reply, id: nextId.current++ }] }
+        : c));
       tts.speak(data.reply, { mode, lang });
     } catch (err: any) {
-      setMessages(prev => [...prev, { role: 'ai', text: `${t('chat_error')}: ${err.message}`, id: nextId.current++ }]);
+      setChats(prev => prev.map(c => c.id === chatId
+        ? { ...c, messages: [...c.messages, { role: 'ai' as const, text: `${t('chat_error')}: ${err.message}`, id: nextId.current++ }] }
+        : c));
     } finally { setIsLoading(false); }
+  };
+
+  const openChat = (id: string) => {
+    tts.stop();
+    const chat = chats.find(c => c.id === id);
+    if (chat) {
+      setCurrentChatId(id);
+      setMode(chat.mode);
+      setSessionId(Math.random().toString(36).substring(2, 9));
+      setDrawerOpen(false);
+    }
+  };
+
+  const deleteChat = (id: string) => {
+    setChats(prev => prev.filter(c => c.id !== id));
+    if (currentChatId === id) {
+      setCurrentChatId(null);
+    }
+  };
+
+  const deleteAll = () => {
+    if (!confirm('حذف جميع المحادثات؟')) return;
+    setChats([]);
+    setCurrentChatId(null);
+    setDrawerOpen(false);
   };
 
   const modeTabs: { id: ChatMode; label: string; active: string }[] = [
@@ -490,27 +594,90 @@ function ChatView({ token }: { token: string }) {
   ];
 
   return (
-    <div className="w-full max-w-3xl flex-1 flex flex-col p-4 anim-fade-up">
+    <div className="w-full max-w-3xl flex-1 flex flex-col p-4 anim-fade-up relative">
+      {/* Drawer */}
+      {drawerOpen && (
+        <div className="fixed inset-0 z-40 flex" onClick={() => setDrawerOpen(false)}>
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
+          <aside
+            className="relative w-72 max-w-[85vw] h-full bg-wqr-surface border-l border-white/10 overflow-y-auto anim-in-right ml-auto"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="p-4 border-b border-white/10 flex items-center justify-between">
+              <h3 className="font-bold text-white">المحادثات</h3>
+              <button onClick={() => setDrawerOpen(false)} aria-label="إغلاق" className="text-wqr-muted hover:text-white text-xl">✕</button>
+            </div>
+            <div className="p-3">
+              <button
+                onClick={() => createNewChat(mode)}
+                className="btn-shine w-full py-3 rounded-xl bg-wqr-blue text-black font-bold text-sm hover:opacity-90 transition-all"
+              >
+                + محادثة جديدة
+              </button>
+              {chats.length > 0 && (
+                <button
+                  onClick={deleteAll}
+                  className="mt-2 w-full py-2 rounded-lg border border-red-500/30 text-red-400 text-xs font-bold hover:bg-red-500/10 transition-all"
+                >
+                  🗑️ حذف الكل
+                </button>
+              )}
+            </div>
+            <div className="p-2 space-y-1">
+              {chats.length === 0 && (
+                <p className="text-wqr-muted text-xs text-center py-6">لا توجد محادثات محفوظة.</p>
+              )}
+              {chats.map(c => (
+                <div key={c.id} className={`flex items-center gap-2 p-2 rounded-lg ${currentChatId === c.id ? 'bg-wqr-blue/15 border border-wqr-blue/30' : 'hover:bg-white/5'}`}>
+                  <button
+                    onClick={() => openChat(c.id)}
+                    className="flex-1 text-right min-w-0"
+                  >
+                    <div className="text-white text-xs font-bold truncate">{c.title || 'محادثة بدون عنوان'}</div>
+                    <div className="text-wqr-muted text-[10px]">{new Date(c.createdAt).toLocaleString()}</div>
+                  </button>
+                  <button
+                    onClick={() => deleteChat(c.id)}
+                    aria-label="حذف"
+                    className="p-1.5 rounded text-wqr-muted hover:text-red-400 hover:bg-red-500/10 transition-all"
+                  >
+                    <TrashIcon />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* Top bar */}
       <div className="flex justify-between mb-2 gap-2 flex-wrap">
-        <div className="flex bg-wqr-surface rounded-xl p-1 border border-white/10 gap-1">
-          {modeTabs.map(m => (
-            <button key={m.id} onClick={() => switchMode(m.id)}
-              className={`px-3 py-2 rounded-lg text-xs font-bold transition-all ${mode === m.id ? m.active : 'text-wqr-muted hover:text-white'}`}>
-              {m.label}
-            </button>
-          ))}
+        <div className="flex gap-2 items-center">
+          <button
+            onClick={() => setDrawerOpen(true)}
+            aria-label="المحادثات"
+            className="p-2 rounded-lg bg-wqr-surface border border-white/10 text-wqr-blue hover:bg-wqr-blue/10 transition-all"
+          >
+            <MenuIcon />
+          </button>
+          <div className="flex bg-wqr-surface rounded-xl p-1 border border-white/10 gap-1">
+            {modeTabs.map(m => (
+              <button key={m.id} onClick={() => switchMode(m.id)}
+                className={`px-3 py-2 rounded-lg text-xs font-bold transition-all ${mode === m.id ? m.active : 'text-wqr-muted hover:text-white'}`}>
+                {m.label}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="flex gap-2">
           <button onClick={tts.toggle} title="الصوت" aria-label="تشغيل/إيقاف الصوت"
             className={`px-3 py-2 rounded-lg text-xs font-bold transition-all border ${tts.enabled ? 'bg-wqr-blue/20 text-wqr-blue border-wqr-blue/30' : 'bg-wqr-surface text-wqr-muted border-white/10'}`}>
             {tts.enabled ? '🔊' : '🔇'}
           </button>
-          <button onClick={newChat} className="btn-shine px-4 py-2 rounded-lg bg-wqr-surface border border-white/10 text-wqr-muted hover:text-white text-xs font-bold transition-all">
-            + {t('chat_new')}
-          </button>
         </div>
       </div>
 
+      {/* Messages */}
       <div className="flex-1 overflow-y-auto mb-4 space-y-3" aria-live="polite">
         {messages.map((m) => (
           <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
