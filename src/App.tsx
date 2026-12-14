@@ -6,9 +6,12 @@ import TiltCard from './components/TiltCard';
 import MobCharacters from './components/MobCharacters';
 import { LangProvider, useLang } from './i18n';
 
-type Page = 'builder' | 'chat' | 'mchat' | 'iraqi' | 'filefix';
+type Page = 'builder' | 'chat' | 'filefix';
+type ChatMode = 'general' | 'minecraft' | 'iraqi';
+
 const STORAGE_KEY = 'wqr_token';
 const MAX_PROMPT = 10000;
+const TTS_ENABLED_KEY = 'wqr_tts_enabled';
 
 const MC_VERSIONS = ['1.21','1.21.1','1.21.2','1.21.3','1.21.4','1.21.5','1.21.6','1.21.7','1.21.8','1.21.9','1.21.10','1.22','23.1','24.1','25.1','25.2','25.3','26.1','26.2','26.3'];
 
@@ -37,8 +40,6 @@ function AppInner() {
   const tabs: { id: Page; labelKey: string; active: string }[] = [
     { id: 'builder', labelKey: 'tab_builder', active: 'bg-wqr-orange text-black' },
     { id: 'chat', labelKey: 'tab_chat', active: 'bg-wqr-blue text-black' },
-    { id: 'mchat', labelKey: 'tab_mchat', active: 'bg-wqr-orange text-black' },
-    { id: 'iraqi', labelKey: 'tab_iraqi', active: 'bg-wqr-blue text-black' },
     { id: 'filefix', labelKey: 'tab_filefix', active: 'bg-wqr-orange text-black' },
   ];
 
@@ -77,9 +78,7 @@ function AppInner() {
 
       <main className="flex-1 flex flex-col items-center relative z-10">
         {page === 'builder' && <BuilderView hasApiKey={hasApiKey} token={token} />}
-        {page === 'chat' && <ChatView token={token} mode="general" />}
-        {page === 'mchat' && <ChatView token={token} mode="minecraft" />}
-        {page === 'iraqi' && <ChatView token={token} mode="iraqi" />}
+        {page === 'chat' && <ChatView token={token} />}
         {page === 'filefix' && <FileFix token={token} />}
       </main>
     </div>
@@ -132,6 +131,7 @@ function Gate({ onSuccess }: { onSuccess: (token: string) => void }) {
   );
 }
 
+/* ===== Speech Recognition (Press-and-Hold) ===== */
 function useSpeechPressAndHold(onResult: (text: string) => void) {
   const [isListening, setIsListening] = useState(false);
   const [supported, setSupported] = useState(true);
@@ -169,7 +169,7 @@ function useSpeechPressAndHold(onResult: (text: string) => void) {
 
   const start = useCallback(() => {
     if (!supported || !recRef.current) {
-      alert('المتصفح لا يدعم الإدخال الصوتي. استخدم Chrome على الرابط الآمن.');
+      alert('المتصفح لا يدعم الإدخال الصوتي.');
       return;
     }
     userStoppedRef.current = false;
@@ -183,6 +183,85 @@ function useSpeechPressAndHold(onResult: (text: string) => void) {
   }, []);
 
   return { isListening, start, stop, supported };
+}
+
+/* ===== Text-to-Speech ===== */
+function useTTS() {
+  const [enabled, setEnabled] = useState<boolean>(() => localStorage.getItem(TTS_ENABLED_KEY) !== 'off');
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+
+  useEffect(() => {
+    const update = () => {
+      const v = window.speechSynthesis?.getVoices?.() || [];
+      setVoices(v);
+    };
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      update();
+      window.speechSynthesis.onvoiceschanged = update;
+    }
+  }, []);
+
+  const toggle = () => {
+    setEnabled(e => {
+      const next = !e;
+      localStorage.setItem(TTS_ENABLED_KEY, next ? 'on' : 'off');
+      if (!next) window.speechSynthesis?.cancel();
+      return next;
+    });
+  };
+
+  const speak = useCallback((text: string, opts: { mode?: ChatMode; lang?: 'ar' | 'en' } = {}) => {
+    if (!enabled) return;
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const synth = window.speechSynthesis;
+    synth.cancel();
+
+    // تنظيف Markdown
+    const clean = text
+      .replace(/```[\s\S]*?```/g, ' كود ')
+      .replace(/`([^`]+)`/g, '$1')
+      .replace(/\*\*([^*]+)\*\*/g, '$1')
+      .replace(/[*_#>]/g, '')
+      .replace(/\n+/g, '. ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    if (!clean) return;
+
+    const utter = new SpeechSynthesisUtterance(clean);
+
+    // اختيار الصوت
+    const isIraqi = opts.mode === 'iraqi';
+    const langCode = opts.lang === 'en' ? 'en' : 'ar';
+    const preferredLangs = isIraqi
+      ? ['ar-IQ', 'ar-SA', 'ar-EG', 'ar']
+      : langCode === 'en'
+        ? ['en-US', 'en-GB', 'en']
+        : ['ar-SA', 'ar-EG', 'ar'];
+
+    let voice = voices.find(v => preferredLangs.some(p => v.lang.toLowerCase().startsWith(p.toLowerCase())));
+    if (!voice) voice = voices.find(v => v.lang.toLowerCase().startsWith(langCode));
+    if (voice) utter.voice = voice;
+
+    if (isIraqi) {
+      utter.pitch = 0.7;   // خشن/رجولي
+      utter.rate = 0.95;
+      utter.volume = 1;
+    } else if (langCode === 'en') {
+      utter.pitch = 1;
+      utter.rate = 1;
+    } else {
+      utter.pitch = 1;
+      utter.rate = 1;
+    }
+
+    utter.lang = voice?.lang || (langCode === 'en' ? 'en-US' : 'ar-SA');
+    synth.speak(utter);
+  }, [enabled, voices]);
+
+  const stop = useCallback(() => { window.speechSynthesis?.cancel(); }, []);
+
+  return { enabled, toggle, speak, stop, supported: typeof window !== 'undefined' && 'speechSynthesis' in window };
 }
 
 const MicIcon = () => (<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>);
@@ -349,12 +428,14 @@ function BuilderView({ hasApiKey, token }: { hasApiKey: boolean | null; token: s
   );
 }
 
-function ChatView({ token, mode }: { token: string; mode: 'general' | 'minecraft' | 'iraqi' }) {
+function ChatView({ token }: { token: string }) {
   const { t, lang } = useLang();
+  const [mode, setMode] = useState<ChatMode>(() => (localStorage.getItem('wqr_chat_mode') as ChatMode) || 'general');
+
   const isMinecraft = mode === 'minecraft';
   const isIraqi = mode === 'iraqi';
   const endpoint = isMinecraft ? '/api/chat-minecraft' : isIraqi ? '/api/chat-iraqi' : '/api/chat';
-  const storageKey = isMinecraft ? 'wqr_chat_mchat' : isIraqi ? 'wqr_chat_iraqi' : 'wqr_chat_general';
+  const storageKey = `wqr_chat_${mode}`;
   const initialGreeting = isMinecraft
     ? t('chat_greeting_minecraft')
     : isIraqi
@@ -379,6 +460,25 @@ function ChatView({ token, mode }: { token: string; mode: 'general' | 'minecraft
   const endRef = useRef<HTMLDivElement>(null);
   const { isListening, start, stop } = useSpeechPressAndHold(t => setInput(p => (p ? p + ' ' + t : t)));
   const nextId = useRef(1);
+  const tts = useTTS();
+
+  useEffect(() => {
+    localStorage.setItem('wqr_chat_mode', mode);
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        setMessages(parsed);
+        nextId.current = (parsed[parsed.length - 1]?.id || 0) + 1;
+      } else {
+        setMessages([{ role: 'ai', text: initialGreeting, id: 0 }]);
+        nextId.current = 1;
+      }
+    } catch {
+      setMessages([{ role: 'ai', text: initialGreeting, id: 0 }]);
+      nextId.current = 1;
+    }
+  }, [mode, storageKey, initialGreeting]);
 
   useEffect(() => {
     try { localStorage.setItem(storageKey, JSON.stringify(messages)); } catch {}
@@ -387,13 +487,20 @@ function ChatView({ token, mode }: { token: string; mode: 'general' | 'minecraft
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages, isLoading]);
 
   const newChat = () => {
+    tts.stop();
     const fresh = [{ role: 'ai', text: initialGreeting, id: 0 }];
     setMessages(fresh);
     nextId.current = 1;
   };
 
+  const switchMode = (m: ChatMode) => {
+    tts.stop();
+    setMode(m);
+  };
+
   const sendMessage = async () => {
     if (!input.trim() || isLoading) return;
+    tts.stop();
     const userMsg = input.trim();
     setInput('');
     setMessages(prev => [...prev, { role: 'user', text: userMsg, id: nextId.current++ }]);
@@ -407,18 +514,40 @@ function ChatView({ token, mode }: { token: string; mode: 'general' | 'minecraft
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed');
       setMessages(prev => [...prev, { role: 'ai', text: data.reply, id: nextId.current++ }]);
+      tts.speak(data.reply, { mode, lang });
     } catch (err: any) {
       setMessages(prev => [...prev, { role: 'ai', text: `${t('chat_error')}: ${err.message}`, id: nextId.current++ }]);
     } finally { setIsLoading(false); }
   };
 
+  const modeTabs: { id: ChatMode; label: string; active: string }[] = [
+    { id: 'general', label: 'AI', active: 'bg-wqr-blue text-black' },
+    { id: 'minecraft', label: 'MC', active: 'bg-wqr-orange text-black' },
+    { id: 'iraqi', label: 'عراقي', active: 'bg-red-600 text-white' },
+  ];
+
   return (
     <div className="w-full max-w-3xl flex-1 flex flex-col p-4 anim-tilt-in">
-      <div className="flex justify-end mb-2">
-        <button onClick={newChat} className="btn-3d btn-shine px-4 py-2 rounded-lg bg-wqr-surface border border-white/10 text-wqr-muted hover:text-white text-xs font-bold transition-all">
-          + {t('chat_new')}
-        </button>
+      <div className="flex justify-between mb-2 gap-2 flex-wrap">
+        <div className="flex bg-wqr-surface rounded-xl p-1 border border-white/10 gap-1">
+          {modeTabs.map(m => (
+            <button key={m.id} onClick={() => switchMode(m.id)}
+              className={`px-3 py-2 rounded-lg text-xs font-bold transition-all ${mode === m.id ? m.active : 'text-wqr-muted hover:text-white'}`}>
+              {m.label}
+            </button>
+          ))}
+        </div>
+        <div className="flex gap-2">
+          <button onClick={tts.toggle} title="الصوت" aria-label="تشغيل/إيقاف الصوت"
+            className={`btn-3d px-3 py-2 rounded-lg text-xs font-bold transition-all border ${tts.enabled ? 'bg-wqr-blue/20 text-wqr-blue border-wqr-blue/30' : 'bg-wqr-surface text-wqr-muted border-white/10'}`}>
+            {tts.enabled ? '🔊' : '🔇'}
+          </button>
+          <button onClick={newChat} className="btn-3d btn-shine px-4 py-2 rounded-lg bg-wqr-surface border border-white/10 text-wqr-muted hover:text-white text-xs font-bold transition-all">
+            + {t('chat_new')}
+          </button>
+        </div>
       </div>
+
       <div className="flex-1 overflow-y-auto mb-4 space-y-3" aria-live="polite" style={{ perspective: '1400px' }}>
         {messages.map((m) => (
           <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
