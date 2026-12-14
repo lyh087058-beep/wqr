@@ -1,8 +1,10 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import ParticlesBg from './components/ParticlesBg';
 import Markdown from './components/Markdown';
+import ImageGen from './components/ImageGen';
+import FileFix from './components/FileFix';
 
-type Page = 'builder' | 'chat';
+type Page = 'builder' | 'chat' | 'image' | 'filefix';
 const STORAGE_KEY = 'wqr_token';
 
 const MC_VERSIONS = ['1.21','1.21.1','1.21.2','1.21.3','1.21.4','1.21.5','1.21.6','1.21.7','1.21.8','1.21.9','1.21.10','1.22','23.1','24.1','25.1','25.2','25.3','26.1','26.2','26.3'];
@@ -20,22 +22,32 @@ export default function App() {
 
   if (!token) return <Gate onSuccess={t => { localStorage.setItem(STORAGE_KEY, t); setToken(t); }} />;
 
+  const tabs: { id: Page; label: string; active: string }[] = [
+    { id: 'builder', label: 'Builder', active: 'bg-wqr-orange text-black' },
+    { id: 'chat', label: 'AI Chat', active: 'bg-wqr-blue text-black' },
+    { id: 'image', label: 'Image', active: 'bg-wqr-orange text-black' },
+    { id: 'filefix', label: 'File Fix', active: 'bg-wqr-blue text-black' },
+  ];
+
   return (
     <div className="min-h-screen flex flex-col relative">
       <div className="aurora-bg" aria-hidden="true" />
       <ParticlesBg />
 
-      <header className="w-full px-5 py-4 flex items-center justify-between border-b border-white/5 backdrop-blur-sm bg-[#0A0E14]/60 sticky top-0 z-20">
+      <header className="w-full px-4 py-4 flex items-center justify-between border-b border-white/5 backdrop-blur-sm bg-[#0A0E14]/60 sticky top-0 z-20">
         <div className="flex items-center gap-3">
           <div className="anim-logo w-10 h-10 rounded-xl bg-wqr-orange flex items-center justify-center font-black text-black text-xl">W</div>
           <span className="font-bold text-lg tracking-tight text-white">WQR</span>
         </div>
-        <div className="flex items-center gap-3">
-          <div className="flex bg-wqr-surface rounded-xl p-1 border border-white/10" role="tablist">
-            <button role="tab" aria-selected={page === 'builder'} onClick={() => setPage('builder')}
-              className={`px-4 py-2 rounded-lg text-sm font-bold transition-all duration-200 ${page === 'builder' ? 'bg-wqr-orange text-black' : 'text-wqr-muted hover:text-white'}`}>Builder</button>
-            <button role="tab" aria-selected={page === 'chat'} onClick={() => setPage('chat')}
-              className={`px-4 py-2 rounded-lg text-sm font-bold transition-all duration-200 ${page === 'chat' ? 'bg-wqr-blue text-black' : 'text-wqr-muted hover:text-white'}`}>AI Chat</button>
+        <div className="flex items-center gap-2 flex-wrap justify-end">
+          <div className="flex bg-wqr-surface rounded-xl p-1 border border-white/10 flex-wrap" role="tablist">
+            {tabs.map(t => (
+              <button key={t.id} role="tab" aria-selected={page === t.id}
+                onClick={() => setPage(t.id)}
+                className={`px-3 py-2 rounded-lg text-xs font-bold transition-all duration-200 ${page === t.id ? t.active : 'text-wqr-muted hover:text-white'}`}>
+                {t.label}
+              </button>
+            ))}
           </div>
           <div className="flex items-center gap-2">
             <span className={`w-2 h-2 rounded-full ${hasApiKey ? 'bg-green-500' : 'bg-red-500'}`} />
@@ -45,7 +57,10 @@ export default function App() {
       </header>
 
       <main className="flex-1 flex flex-col items-center relative z-10">
-        {page === 'builder' ? <BuilderView hasApiKey={hasApiKey} token={token} /> : <ChatView token={token} />}
+        {page === 'builder' && <BuilderView hasApiKey={hasApiKey} token={token} />}
+        {page === 'chat' && <ChatView token={token} />}
+        {page === 'image' && <ImageGen token={token} />}
+        {page === 'filefix' && <FileFix token={token} />}
       </main>
     </div>
   );
@@ -121,6 +136,7 @@ function useSpeech(onResult: (text: string) => void) {
 
 const MicIcon = () => (<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>);
 const MicWaves = () => (<span className="mic-waves" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></span>);
+
 function MicButton({ isListening, toggle }: { isListening: boolean; toggle: () => void }) {
   return (
     <button onClick={toggle} aria-label={isListening ? 'إيقاف الاستماع' : 'بدء الإدخال الصوتي'} aria-pressed={isListening}
