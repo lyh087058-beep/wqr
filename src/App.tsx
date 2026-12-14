@@ -3,6 +3,7 @@ import ParticlesBg from './components/ParticlesBg';
 import Markdown from './components/Markdown';
 import ImageGen from './components/ImageGen';
 import FileFix from './components/FileFix';
+import TiltCard from './components/TiltCard';
 
 type Page = 'builder' | 'chat' | 'image' | 'filefix';
 const STORAGE_KEY = 'wqr_token';
@@ -33,11 +34,12 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col relative">
       <div className="aurora-bg anim-bg-pulse" aria-hidden="true" />
+      <div className="grid-3d" aria-hidden="true" />
       <ParticlesBg />
 
       <header className="w-full px-4 py-4 flex items-center justify-between border-b border-white/5 backdrop-blur-sm bg-[#0A0E14]/60 sticky top-0 z-20">
         <div className="flex items-center gap-3">
-          <div className="anim-logo w-10 h-10 rounded-xl bg-wqr-orange flex items-center justify-center font-black text-black text-xl">W</div>
+          <div className="logo-3d anim-logo w-10 h-10 rounded-xl bg-wqr-orange flex items-center justify-center font-black text-black text-xl">W</div>
           <span className="font-bold text-lg tracking-tight text-white">WQR</span>
         </div>
         <div className="flex items-center gap-2 flex-wrap justify-end">
@@ -90,20 +92,23 @@ function Gate({ onSuccess }: { onSuccess: (token: string) => void }) {
   return (
     <div className="min-h-screen flex items-center justify-center px-5 relative">
       <div className="aurora-bg anim-bg-pulse" aria-hidden="true" />
-      <div className="w-full max-w-sm p-8 rounded-2xl bg-wqr-surface/90 backdrop-blur border border-white/10 anim-rise">
-        <div className="flex items-center gap-3 mb-6 justify-center">
-          <div className="anim-logo w-10 h-10 rounded-xl bg-wqr-orange flex items-center justify-center font-black text-black text-xl">W</div>
-          <span className="font-bold text-lg text-white">WQR</span>
+      <div className="grid-3d" aria-hidden="true" />
+      <TiltCard className="w-full max-w-sm">
+        <div className="glass-3d p-8 rounded-2xl anim-rise">
+          <div className="flex items-center gap-3 mb-6 justify-center">
+            <div className="logo-3d anim-logo w-10 h-10 rounded-xl bg-wqr-orange flex items-center justify-center font-black text-black text-xl">W</div>
+            <span className="font-bold text-lg text-white">WQR</span>
+          </div>
+          <p className="text-wqr-muted text-sm text-center mb-6">هذا الموقع خاص. أدخل كلمة المرور للمتابعة.</p>
+          <input type="password" value={pw} onChange={e => setPw(e.target.value)} onKeyDown={e => e.key === 'Enter' && submit()}
+            className="input-glow w-full bg-wqr-bg border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none" placeholder="كلمة المرور" autoFocus />
+          {error && <p className="text-red-400 text-sm mt-3 text-center anim-shake">{error}</p>}
+          <button onClick={submit} disabled={loading || !pw.trim()}
+            className="btn-3d btn-shine mt-4 w-full py-3 rounded-xl bg-wqr-blue text-black font-bold hover:opacity-90 transition-all active:scale-95 disabled:opacity-50">
+            {loading ? 'جاري التحقق...' : 'دخول'}
+          </button>
         </div>
-        <p className="text-wqr-muted text-sm text-center mb-6">هذا الموقع خاص. أدخل كلمة المرور للمتابعة.</p>
-        <input type="password" value={pw} onChange={e => setPw(e.target.value)} onKeyDown={e => e.key === 'Enter' && submit()}
-          className="input-glow w-full bg-wqr-bg border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none" placeholder="كلمة المرور" autoFocus />
-        {error && <p className="text-red-400 text-sm mt-3 text-center anim-shake">{error}</p>}
-        <button onClick={submit} disabled={loading || !pw.trim()}
-          className="btn-shine mt-4 w-full py-3 rounded-xl bg-wqr-blue text-black font-bold hover:opacity-90 transition-all active:scale-95 disabled:opacity-50">
-          {loading ? 'جاري التحقق...' : 'دخول'}
-        </button>
-      </div>
+      </TiltCard>
     </div>
   );
 }
@@ -141,7 +146,7 @@ const MicWaves = () => (<span className="mic-waves" aria-hidden="true"><span></s
 function MicButton({ isListening, toggle }: { isListening: boolean; toggle: () => void }) {
   return (
     <button onClick={toggle} aria-label={isListening ? 'إيقاف الاستماع' : 'بدء الإدخال الصوتي'} aria-pressed={isListening}
-      className={`p-3 rounded-xl transition-all duration-200 active:scale-95 ${isListening ? 'bg-red-500 text-white mic-active' : 'bg-wqr-bg text-wqr-muted hover:text-white hover:bg-wqr-surface border border-white/5'}`}>
+      className={`btn-3d p-3 rounded-xl transition-all duration-200 active:scale-95 ${isListening ? 'bg-red-500 text-white mic-active' : 'bg-wqr-bg text-wqr-muted hover:text-white hover:bg-wqr-surface border border-white/5'}`}>
       {isListening ? <MicWaves /> : <MicIcon />}
     </button>
   );
@@ -199,61 +204,67 @@ function BuilderView({ hasApiKey, token }: { hasApiKey: boolean | null; token: s
   const isSkript = result?.data?.detectedType === 'Skript';
 
   return (
-    <div className="w-full max-w-2xl px-5 py-10 text-center anim-rise">
-      <div className="anim-float inline-block">
-        <h1 className="text-4xl sm:text-6xl font-black tracking-tighter leading-tight mb-1 text-white">
+    <div className="w-full max-w-2xl px-5 py-10 text-center anim-tilt-in">
+      <div className="anim-depth-float inline-block">
+        <h1 className="text-4xl sm:text-6xl font-black tracking-tighter leading-tight mb-1 text-3d-glow">
           Build your <span className="title-gradient">Minecraft</span> creation.
         </h1>
       </div>
       <div className="title-underline" aria-hidden="true" />
       <p className="text-wqr-muted text-sm mb-8">اكتب طلبك بلغتك. الذكاء الاصطناعي يكتشف النوع والإصدار تلقائياً.</p>
 
-      <div className="mb-4 flex flex-wrap items-center justify-center gap-2">
-        <label htmlFor="mc-version" className="text-wqr-muted text-sm">إصدار ماين كرافت:</label>
-        <select id="mc-version" value={version} onChange={e => setVersion(e.target.value)}
-          className="input-glow bg-wqr-surface border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none">
-          {MC_VERSIONS.map(v => <option key={v} value={v}>{v}</option>)}
-        </select>
-        <input value={version} onChange={e => setVersion(e.target.value)}
-          className="input-glow bg-wqr-surface border border-white/10 rounded-lg px-3 py-2 text-white text-sm w-28 focus:outline-none"
-          placeholder="أو اكتب إصدار" />
-      </div>
-
-      <div className={`relative card-glow bg-wqr-surface/80 backdrop-blur rounded-2xl p-2 anim-border ${isLoading ? 'loading-frame' : ''}`}>
-        <label htmlFor="prompt" className="sr-only">وصف المطلوب</label>
-        <textarea id="prompt" value={prompt} onChange={e => setPrompt(e.target.value)}
-          maxLength={MAX_PROMPT + 500}
-          className="w-full h-40 bg-transparent p-4 text-white resize-none focus:outline-none placeholder:text-wqr-muted/70"
-          placeholder="مثال: سويلي هاك قتال قوي / اريد بلوجن للسيرفر يعطي اللاعب ذهباً عند الدخول. يمكنك كتابة وصف طويل بكل التفاصيل..." />
-        <div className="absolute bottom-3 left-3">
-          <span className={charClass}>{charCount.toLocaleString()} / {MAX_PROMPT.toLocaleString()}</span>
+      <TiltCard className="mb-4">
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <label htmlFor="mc-version" className="text-wqr-muted text-sm">إصدار ماين كرافت:</label>
+          <select id="mc-version" value={version} onChange={e => setVersion(e.target.value)}
+            className="input-glow bg-wqr-surface border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none">
+            {MC_VERSIONS.map(v => <option key={v} value={v}>{v}</option>)}
+          </select>
+          <input value={version} onChange={e => setVersion(e.target.value)}
+            className="input-glow bg-wqr-surface border border-white/10 rounded-lg px-3 py-2 text-white text-sm w-28 focus:outline-none"
+            placeholder="أو اكتب إصدار" />
         </div>
-        <div className="absolute bottom-3 right-3"><MicButton isListening={isListening} toggle={toggle} /></div>
-      </div>
+      </TiltCard>
+
+      <TiltCard>
+        <div className={`relative card-glow glass-3d rounded-2xl p-2 anim-border ${isLoading ? 'loading-frame' : ''}`}>
+          <label htmlFor="prompt" className="sr-only">وصف المطلوب</label>
+          <textarea id="prompt" value={prompt} onChange={e => setPrompt(e.target.value)}
+            maxLength={MAX_PROMPT + 500}
+            className="w-full h-40 bg-transparent p-4 text-white resize-none focus:outline-none placeholder:text-wqr-muted/70"
+            placeholder="مثال: سويلي هاك قتال قوي / اريد بلوجن للسيرفر يعطي اللاعب ذهباً عند الدخول. يمكنك كتابة وصف طويل بكل التفاصيل..." />
+          <div className="absolute bottom-3 left-3">
+            <span className={charClass}>{charCount.toLocaleString()} / {MAX_PROMPT.toLocaleString()}</span>
+          </div>
+          <div className="absolute bottom-3 right-3"><MicButton isListening={isListening} toggle={toggle} /></div>
+        </div>
+      </TiltCard>
 
       <button onClick={handleGenerate} disabled={isLoading || !hasApiKey || charCount > MAX_PROMPT}
-        className={`btn-generate btn-shine mt-4 w-full py-4 rounded-xl bg-wqr-blue text-black font-bold text-lg hover:opacity-90 transition-all duration-200 active:scale-[.98] disabled:opacity-50 disabled:cursor-not-allowed ${isLoading ? 'anim-pulse anim-glow-blue' : ''}`}>
+        className={`btn-3d btn-generate btn-shine mt-4 w-full py-4 rounded-xl bg-wqr-blue text-black font-bold text-lg hover:opacity-90 transition-all duration-200 active:scale-[.98] disabled:opacity-50 disabled:cursor-not-allowed ${isLoading ? 'anim-pulse anim-glow-blue' : ''}`}>
         {isLoading ? 'جاري تحليل الطلب وبناء الكود...' : 'Generate & Download ZIP'}
       </button>
 
-      {error && <div role="alert" className="mt-4 p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm anim-shake">{error}</div>}
+      {error && <div role="alert" className="mt-4 p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm anim-wobble-3d">{error}</div>}
 
       {result && (
-        <div className="mt-6 p-6 rounded-2xl bg-wqr-surface/80 backdrop-blur border border-green-500/30 text-right anim-drop card-glow">
-          <h3 className="text-green-400 font-bold text-lg mb-2">✅ تم التوليد بنجاح!</h3>
-          <div className="mb-4 p-3 rounded-xl bg-wqr-blue/10 border border-wqr-blue/30 text-sm">
-            <p className="text-wqr-blue font-bold mb-1">النوع المكتشف: {result.data.detectedType || 'غير محدد'}</p>
-            <p className="text-wqr-muted">الإصدار: {result.data.version || version}</p>
-            {result.data.reason && <p className="text-wqr-muted">السبب: {result.data.reason}</p>}
-            <p className="text-white mt-2">هل تريد أن أبني المشروع بهذه الصيغة؟</p>
+        <TiltCard className="mt-6">
+          <div className="p-6 rounded-2xl glass-3d border border-green-500/30 text-right anim-tilt-in card-glow">
+            <h3 className="text-green-400 font-bold text-lg mb-2">✅ تم التوليد بنجاح!</h3>
+            <div className="mb-4 p-3 rounded-xl bg-wqr-blue/10 border border-wqr-blue/30 text-sm">
+              <p className="text-wqr-blue font-bold mb-1">النوع المكتشف: {result.data.detectedType || 'غير محدد'}</p>
+              <p className="text-wqr-muted">الإصدار: {result.data.version || version}</p>
+              {result.data.reason && <p className="text-wqr-muted">السبب: {result.data.reason}</p>}
+              <p className="text-white mt-2">هل تريد أن أبني المشروع بهذه الصيغة؟</p>
+            </div>
+            <p className="text-wqr-muted text-sm mb-2">الملف: {result.data.fileName}</p>
+            <pre className="bg-wqr-bg p-4 rounded-xl text-xs text-green-300 overflow-x-auto mb-4 max-h-40 whitespace-pre-wrap">{result.data.instructions}</pre>
+            <button onClick={downloadZip} className="btn-3d btn-shine anim-glow-green w-full py-3 rounded-xl bg-green-500 text-black font-bold hover:bg-green-400 transition-colors duration-200 active:scale-95">⬇ تحميل ZIP</button>
+            {!isSkript && (<button onClick={handleBuildJar} className="btn-3d btn-shine mt-3 w-full py-3 rounded-xl bg-wqr-blue text-black font-bold hover:opacity-90 transition-all duration-200 active:scale-95">☁️ Build JAR on Cloud</button>)}
+            {isSkript && (<p className="mt-3 text-wqr-muted text-xs text-center">Skript لا يحتاج بناء JAR — حمّل الـ ZIP وضعه في مجلد السكربتات.</p>)}
+            {jarUrl && (<a href={jarUrl} target="_blank" rel="noopener noreferrer" className="mt-3 block text-center text-wqr-blue underline text-sm">اضغط لمتابعة البناء وتنزيل الـ JAR →</a>)}
           </div>
-          <p className="text-wqr-muted text-sm mb-2">الملف: {result.data.fileName}</p>
-          <pre className="bg-wqr-bg p-4 rounded-xl text-xs text-green-300 overflow-x-auto mb-4 max-h-40 whitespace-pre-wrap">{result.data.instructions}</pre>
-          <button onClick={downloadZip} className="btn-shine anim-glow-green w-full py-3 rounded-xl bg-green-500 text-black font-bold hover:bg-green-400 transition-colors duration-200 active:scale-95">⬇ تحميل ZIP</button>
-          {!isSkript && (<button onClick={handleBuildJar} className="btn-shine mt-3 w-full py-3 rounded-xl bg-wqr-blue text-black font-bold hover:opacity-90 transition-all duration-200 active:scale-95">☁️ Build JAR on Cloud</button>)}
-          {isSkript && (<p className="mt-3 text-wqr-muted text-xs text-center">Skript لا يحتاج بناء JAR — حمّل الـ ZIP وضعه في مجلد السكربتات.</p>)}
-          {jarUrl && (<a href={jarUrl} target="_blank" rel="noopener noreferrer" className="mt-3 block text-center text-wqr-blue underline text-sm">اضغط لمتابعة البناء وتنزيل الـ JAR →</a>)}
-        </div>
+        </TiltCard>
       )}
     </div>
   );
@@ -293,22 +304,22 @@ function ChatView({ token }: { token: string }) {
   };
 
   return (
-    <div className="w-full max-w-3xl flex-1 flex flex-col p-4 anim-rise">
-      <div className="flex-1 overflow-y-auto mb-4 space-y-3" aria-live="polite">
-        {messages.map((m, i) => (
+    <div className="w-full max-w-3xl flex-1 flex flex-col p-4 anim-tilt-in">
+      <div className="flex-1 overflow-y-auto mb-4 space-y-3" aria-live="polite" style={{ perspective: '1400px' }}>
+        {messages.map((m) => (
           <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
             <div className={`max-w-[88%] p-4 rounded-2xl ${
               m.role === 'user'
-                ? 'bg-wqr-orange text-black rounded-br-sm anim-user-msg'
-                : 'msg-card text-white rounded-bl-sm anim-ai-msg'
-            }`} style={{ transformStyle: 'preserve-3d', perspective: 1000 }}>
+                ? 'bg-wqr-orange text-black rounded-br-sm anim-msg-3d'
+                : 'glass-3d text-white rounded-bl-sm anim-msg-3d'
+            }`} style={{ transformStyle: 'preserve-3d' }}>
               {m.role === 'user' ? <span className="text-sm leading-7 whitespace-pre-wrap">{m.text}</span> : <Markdown text={m.text} />}
             </div>
           </div>
         ))}
         {isLoading && (
           <div className="flex justify-start">
-            <div className="msg-card p-4 rounded-2xl rounded-bl-sm anim-ai-msg" style={{ transformStyle: 'preserve-3d' }}>
+            <div className="glass-3d p-4 rounded-2xl rounded-bl-sm anim-msg-3d" style={{ transformStyle: 'preserve-3d' }}>
               <span className="flex gap-2 items-center h-6" aria-label="جاري الكتابة">
                 <span className="typing-dot-2 w-2 h-2 bg-wqr-blue rounded-full inline-block" />
                 <span className="typing-dot-2 w-2 h-2 bg-wqr-orange rounded-full inline-block" />
@@ -320,7 +331,7 @@ function ChatView({ token }: { token: string }) {
         <div ref={endRef} />
       </div>
 
-      <div className="flex gap-2 bg-wqr-surface/90 backdrop-blur p-2 rounded-2xl border border-white/10">
+      <div className="flex gap-2 glass-3d p-2 rounded-2xl">
         <MicButton isListening={isListening} toggle={toggle} />
         <label htmlFor="chat-input" className="sr-only">رسالة</label>
         <input id="chat-input" value={input} onChange={e => setInput(e.target.value)}
@@ -328,7 +339,7 @@ function ChatView({ token }: { token: string }) {
           className="input-glow flex-1 bg-transparent px-4 text-white focus:outline-none placeholder:text-wqr-muted/70 rounded-xl"
           placeholder="اسألني أي شيء عن ماين كرافت..." />
         <button onClick={sendMessage} disabled={isLoading || !input.trim()}
-          className="btn-shine px-6 py-3 rounded-xl bg-wqr-blue text-black font-bold hover:opacity-90 transition-all duration-200 active:scale-95 disabled:opacity-50">
+          className="btn-3d btn-shine px-6 py-3 rounded-xl bg-wqr-blue text-black font-bold hover:opacity-90 transition-all duration-200 active:scale-95 disabled:opacity-50">
           {isLoading ? '...' : 'إرسال'}
         </button>
       </div>

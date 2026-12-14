@@ -418,3 +418,143 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   animation: pulseRing 2s ease-out infinite;
   pointer-events: none;
 }
+
+/* ===== 3D Animations ===== */
+@keyframes tiltIn {
+  0%   { opacity: 0; transform: perspective(1200px) rotateX(-25deg) translateY(30px) scale(.9); }
+  100% { opacity: 1; transform: perspective(1200px) rotateX(0) translateY(0) scale(1); }
+}
+.anim-tilt-in { animation: tiltIn .55s cubic-bezier(.2,.8,.3,1) both; }
+
+@keyframes cubeSpin {
+  0%   { transform: perspective(800px) rotateY(0deg) rotateX(0deg); }
+  50%  { transform: perspective(800px) rotateY(180deg) rotateX(10deg); }
+  100% { transform: perspective(800px) rotateY(360deg) rotateX(0deg); }
+}
+.anim-cube-spin { animation: cubeSpin 12s ease-in-out infinite; }
+
+@keyframes depthFloat {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50%      { transform: translate3d(0, -8px, 20px); }
+}
+.anim-depth-float { animation: depthFloat 4s ease-in-out infinite; }
+
+@keyframes textReflect {
+  0%   { background-position: 0% 0%; }
+  100% { background-position: 0% 200%; }
+}
+.text-3d {
+  background: linear-gradient(180deg, #fff 0%, #fff 45%, rgba(255,122,0,.4) 55%, transparent 75%);
+  background-size: 100% 200%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: textReflect 4s linear infinite;
+}
+
+/* شبكة 3D خلفية */
+.grid-3d {
+  position: fixed;
+  left: -50%;
+  right: -50%;
+  bottom: -30%;
+  height: 80vh;
+  background-image:
+    linear-gradient(rgba(79,195,247,.15) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(79,195,247,.15) 1px, transparent 1px);
+  background-size: 40px 40px;
+  transform: perspective(600px) rotateX(65deg);
+  transform-origin: bottom;
+  mask-image: linear-gradient(to top, black, transparent 80%);
+  -webkit-mask-image: linear-gradient(to top, black, transparent 80%);
+  animation: gridMove 8s linear infinite;
+  pointer-events: none;
+  z-index: -15;
+  opacity: .55;
+}
+@keyframes gridMove {
+  0%   { background-position: 0 0; }
+  100% { background-position: 0 40px; }
+}
+
+/* بطاقة 3D تنقلب عند التمرير */
+.flip-card { perspective: 1000px; }
+.flip-card-inner {
+  transition: transform .6s cubic-bezier(.2,.8,.3,1);
+  transform-style: preserve-3d;
+}
+.flip-card:hover .flip-card-inner { transform: rotateY(6deg) rotateX(4deg) translateZ(8px); }
+
+/* زر 3D */
+.btn-3d {
+  position: relative;
+  transform: translateZ(0);
+  transition: transform .18s ease, box-shadow .18s ease;
+  box-shadow: 0 6px 0 rgba(0,0,0,.35), 0 8px 20px rgba(0,0,0,.35);
+}
+.btn-3d:hover { transform: translateY(-2px); box-shadow: 0 8px 0 rgba(0,0,0,.35), 0 12px 28px rgba(0,0,0,.45); }
+.btn-3d:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.35), 0 4px 12px rgba(0,0,0,.4); }
+
+/* بطاقة زجاج 3D */
+.glass-3d {
+  background: linear-gradient(135deg, rgba(255,255,255,.08), rgba(255,255,255,.02));
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(255,255,255,.12);
+  box-shadow: 0 8px 32px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.1);
+}
+
+/* شعار 3D */
+.logo-3d {
+  transform-style: preserve-3d;
+  transition: transform .4s cubic-bezier(.2,.8,.3,1);
+}
+.logo-3d:hover { transform: perspective(600px) rotateY(25deg) rotateX(-10deg); }
+
+/* رسالة 3D قوية */
+@keyframes msg3DIn {
+  0%   { opacity: 0; transform: perspective(1200px) rotateY(180deg) rotateX(10deg) translateY(10px) scale(.92); }
+  55%  { opacity: 1; transform: perspective(1200px) rotateY(-8deg) rotateX(-3deg) translateY(0) scale(1.02); }
+  100% { opacity: 1; transform: perspective(1200px) rotateY(0) rotateX(0) translateY(0) scale(1); }
+}
+.anim-msg-3d { animation: msg3DIn .65s cubic-bezier(.2,.8,.3,1) both; }
+
+/* اهتزاز 3D */
+@keyframes wobble3D {
+  0%, 100% { transform: perspective(800px) rotateY(0) rotateX(0); }
+  25%      { transform: perspective(800px) rotateY(-6deg) rotateX(3deg); }
+  75%      { transform: perspective(800px) rotateY(6deg) rotateX(-3deg); }
+}
+.anim-wobble-3d { animation: wobble3D .5s ease-in-out; }
+
+/* توهج طبقات */
+@keyframes layerGlow {
+  0%, 100% { filter: drop-shadow(0 0 6px rgba(255,122,0,.4)) drop-shadow(0 0 12px rgba(79,195,247,.3)); }
+  50%      { filter: drop-shadow(0 0 14px rgba(255,122,0,.7)) drop-shadow(0 0 28px rgba(79,195,247,.6)); }
+}
+.anim-layer-glow { animation: layerGlow 4s ease-in-out infinite; }
+
+/* بطاقات متسلسلة */
+.stagger > * { opacity: 0; animation: tiltIn .5s cubic-bezier(.2,.8,.3,1) forwards; }
+.stagger > *:nth-child(1) { animation-delay: .05s; }
+.stagger > *:nth-child(2) { animation-delay: .15s; }
+.stagger > *:nth-child(3) { animation-delay: .25s; }
+.stagger > *:nth-child(4) { animation-delay: .35s; }
+.stagger > *:nth-child(5) { animation-delay: .45s; }
+.stagger > *:nth-child(6) { animation-delay: .55s; }
+
+/* نص بتوهج 3D */
+.text-3d-glow {
+  text-shadow:
+    0 1px 0 rgba(255,255,255,.1),
+    0 2px 0 rgba(255,122,0,.25),
+    0 4px 8px rgba(255,122,0,.3),
+    0 0 30px rgba(79,195,247,.35);
+}
+
+/* زر نسخ 3D */
+.copy-btn-3d {
+  transition: transform .18s ease, box-shadow .18s ease;
+  box-shadow: 0 2px 0 rgba(0,0,0,.3);
+}
+.copy-btn-3d:hover { transform: translateY(-1px); box-shadow: 0 4px 0 rgba(0,0,0,.3); }
+.copy-btn-3d:active { transform: translateY(1px); box-shadow: 0 1px 0 rgba(0,0,0,.3); }
