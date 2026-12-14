@@ -6,27 +6,30 @@ const MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.0-fl
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
-  const { prompt } = req.body || {};
+  const { prompt, version } = req.body || {};
   if (!prompt) return res.status(400).json({ error: 'Prompt required' });
   if (!process.env.GEMINI_API_KEY) return res.status(500).json({ error: 'API Key missing' });
 
+  const mcVersion = version || '1.21.1';
   const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
   const systemPrompt = `أنت خبير Minecraft Java. المستخدم وصف ما يريد بالعربية أو الإنجليزية بدون تحديد النوع.
+الإصدار المستهدف من ماين كرافت: ${mcVersion}
 مهمتك:
 1) اكتشف النوع تلقائياً من الطلب:
-   - "hack" أو "client" → Fabric Hack Client (مشروع Fabric client)
-   - "mod" → Fabric Mod (مشروع Fabric mod)
-   - "plugin" → Spigot Plugin (مشروع Maven/Spigot)
-   - "script" → Skript (ملف .sk)
-   - إذا غير واضح → اختر Fabric Hack Client.
-2) اكتشاف النوع يجب أن يكون موجزاً في سطر واحد يبدأ بـ "TYPE:".
+   - "hack" أو "client" → Fabric Hack Client
+   - "mod" → Fabric Mod
+   - "plugin" → Spigot Plugin
+   - "script" → Skript
+   - غير واضح → Fabric Hack Client
+2) اجعل الكود متوافقاً مع إصدار Minecraft ${mcVersion} (استخدم APIs وmappings المناسبة إن أمكن).
+3) في GRADLE، استخدم الإصدار ${mcVersion} (spigot-api أو minecraft/yarn حسب النوع) إذا كنت تعرف الصيغة الصحيحة، وإلا اترك القالب الافتراضي.
 
 أرجع الرد بهذه الصيغة بالضبط بدون أي نص إضافي قبل أو بعد:
 ===TYPE===
 Fabric Hack Client
 ===WHY===
-سبب قصير بالعربية لاختيار هذا النوع (سطر واحد)
+سبب قصير بالعربية (سطر واحد)
 ===FILE===
 Main.java
 ===CODE===
@@ -36,11 +39,11 @@ plugins { ... }
 ===INSTRUCTIONS===
 خطوات البناء والاستخدام بالعربية
 
-قواعد مهمة:
-- الكود لازم يكون كامل وصالح للترجمة. لا تكتب "..." ولا TODO.
-- إذا كان Skript، FILE = script.sk و CODE كود Skript كامل.
-- إذا كان Spigot Plugin، أضف plugin.yml داخل INSTRUCTIONS كبلوك أو ضمن CODE إن أمكن.
-- اجعل GRADLE مناسباً للنوع (fabric-loom للهاك/المود، maven للبلوجن).
+قواعد:
+- الكود كامل وصالح للترجمة. لا "..." ولا TODO.
+- Skript: FILE = script.sk، CODE = كود Skript كامل.
+- Spigot: أضف plugin.yml ضمن INSTRUCTIONS.
+- اجعل GRADLE مناسباً للنوع والإصدار ${mcVersion}.
 
 طلب المستخدم: "${prompt}"`;
 
@@ -68,12 +71,14 @@ plugins { ... }
         code: codeMatch[1].trim(),
         gradle: gradleMatch ? gradleMatch[1].trim() : '',
         instructions: instMatch ? instMatch[1].trim() : 'No instructions.',
+        version: mcVersion,
       };
 
       const zip = new JSZip();
       zip.file(data.fileName, data.code);
       if (data.gradle) zip.file('build.gradle', data.gradle);
       zip.file('README.txt', data.instructions);
+      zip.file('version.txt', `Minecraft ${mcVersion}`);
       const zipBase64 = await zip.generateAsync({ type: 'base64' });
 
       return res.status(200).json({ success: true, data, zipBase64, model: modelName });
@@ -84,5 +89,5 @@ plugins { ... }
     }
   }
 
-  res.status(503).json({ error: 'كل الموديلات مشغولة حالياً. حاول مرة أخرى بعد دقيقة. (' + (lastError?.message || 'unknown') + ')' });
+  res.status(503).json({ error: 'كل الموديلات مشغولة. حاول مرة أخرى بعد دقيقة. (' + (lastError?.message || 'unknown') + ')' });
 }

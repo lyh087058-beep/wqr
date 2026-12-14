@@ -24,30 +24,42 @@ jobs:
           if-no-files-found: error
 `;
 
-const GRADLE_TEMPLATES: Record<string, string> = {
-  'Spigot Plugin': `plugins { id 'java' }
+function spigotGradle(ver: string) {
+  return `plugins { id 'java' }
 group = 'com.wqr.generated'
 version = '1.0.0'
-repositories { mavenCentral(); maven { url 'https://hub.spigotmc.org/nexus/content/repositories/snapshots/' } }
-dependencies { compileOnly 'org.spigotmc:spigot-api:1.20.4-R0.1-SNAPSHOT' }
+repositories {
+  mavenCentral()
+  maven { url 'https://hub.spigotmc.org/nexus/content/repositories/snapshots/' }
+  maven { url 'https://repo.papermc.io/repository/maven-public/' }
+}
+dependencies {
+  compileOnly 'org.spigotmc:spigot-api:' + '${ver}' + '-R0.1-SNAPSHOT'
+}
 java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
 tasks.withType(JavaCompile) { options.encoding = 'UTF-8' }
-`,
-  'Fabric Hack Client': `plugins { id 'fabric-loom' version '1.6-SNAPSHOT'; id 'java' }
+`;
+}
+
+function fabricGradle(ver: string) {
+  return `plugins { id 'fabric-loom' version '1.6-SNAPSHOT'; id 'java' }
 group = 'com.wqr.generated'
 version = '1.0.0'
 repositories { mavenCentral() }
-dependencies { minecraft 'com.mojang:minecraft:1.20.4'; mappings 'net.fabricmc:yarn:1.20.4+build.1:v2'; modImplementation 'net.fabricmc:fabric-loader:0.15.6' }
+dependencies {
+  minecraft 'com.mojang:minecraft:${ver}'
+  mappings 'net.fabricmc:yarn:${ver}+build.1:v2'
+  modImplementation 'net.fabricmc:fabric-loader:0.15.6'
+}
 java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
-`,
-  'Fabric Mod': `plugins { id 'fabric-loom' version '1.6-SNAPSHOT'; id 'java' }
-group = 'com.wqr.generated'
-version = '1.0.0'
-repositories { mavenCentral() }
-dependencies { minecraft 'com.mojang:minecraft:1.20.4'; mappings 'net.fabricmc:yarn:1.20.4+build.1:v2'; modImplementation 'net.fabricmc:fabric-loader:0.15.6' }
-java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
-`,
-};
+`;
+}
+
+function pickGradle(type: string, ver: string) {
+  if (type === 'Spigot Plugin') return spigotGradle(ver);
+  if (type === 'Fabric Hack Client' || type === 'Fabric Mod') return fabricGradle(ver);
+  return spigotGradle(ver);
+}
 
 async function gh(path: string, method: string, body: any, token: string) {
   return fetch('https://api.github.com' + path, {
@@ -64,7 +76,7 @@ async function gh(path: string, method: string, body: any, token: string) {
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
-  const { fileName, code, detectedType } = req.body || {};
+  const { fileName, code, detectedType, version } = req.body || {};
   if (!fileName || !code) return res.status(400).json({ error: 'fileName and code required' });
 
   const token = process.env.GH_TOKEN;
@@ -72,10 +84,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const repo = process.env.GH_REPO;
   if (!token || !owner || !repo) return res.status(500).json({ error: 'GitHub env not configured' });
 
+  const mcVersion = version || '1.21.1';
   const buildId = Date.now().toString(36);
   const branch = `build/${buildId}`;
-
-  const gradle = GRADLE_TEMPLATES[detectedType] || GRADLE_TEMPLATES['Spigot Plugin'];
+  const gradle = pickGradle(detectedType, mcVersion);
 
   try {
     const refRes = await gh(`/repos/${owner}/${repo}/git/ref/heads/main`, 'GET', null, token);
@@ -99,30 +111,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }, token);
     if (!brRes.ok) throw new Error('Branch create failed: ' + await brRes.text());
 
-    // مسار الملف حسب النوع
-    let mainPath: string;
-    if (detectedType === 'Spigot Plugin') {
-      mainPath = `src/main/java/${fileName}`;
-    } else if (detectedType === 'Fabric Hack Client' || detectedType === 'Fabric Mod') {
-      // نضع الملف في المسار القياسي
-      mainPath = `src/main/java/${fileName}`;
-    } else {
-      mainPath = `src/main/java/${fileName}`;
-    }
-
     const files: Record<string, string> = {
       'build.gradle': gradle,
-      [mainPath]: code,
+      [`src/main/java/${fileName}`]: code,
       '.github/workflows/build.yml': WORKFLOW_YML,
+      'version.txt': `Minecraft ${mcVersion}`,
     };
 
-    // إذا كان Spigot Plugin، نضيف plugin.yml
     if (detectedType === 'Spigot Plugin') {
       const pluginName = fileName.replace('.java', '');
       files['src/main/resources/plugin.yml'] = `name: ${pluginName}
 version: 1.0.0
 main: com.wqr.generated.${pluginName}
-api-version: '1.20'
+api-version: '${mcVersion}'
 `;
     }
 
@@ -139,7 +140,7 @@ api-version: '1.20'
       success: true,
       branch,
       actionsUrl: `https://github.com/${owner}/${repo}/actions?query=branch%3A${branch}`,
-      gradleUsed: gradle.substring(0, 50) + '...',
+      version: mcVersion,
     });
   } catch (e: any) {
     res.status(500).json({ error: e.message || 'Build request failed' });
