@@ -2,7 +2,6 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import ParticlesBg from './components/ParticlesBg';
 import Markdown from './components/Markdown';
 
-type HackType = 'Fabric Hack Client' | 'Spigot Plugin' | 'Fabric Mod';
 type Page = 'builder' | 'chat';
 
 export default function App() {
@@ -111,7 +110,6 @@ const MicIcon = () => (
 /* ================= Builder ================= */
 function BuilderView({ hasApiKey }: { hasApiKey: boolean | null }) {
   const [prompt, setPrompt] = useState('');
-  const [hackType, setHackType] = useState<HackType>('Fabric Hack Client');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<any>(null);
@@ -120,12 +118,12 @@ function BuilderView({ hasApiKey }: { hasApiKey: boolean | null }) {
 
   const handleGenerate = async () => {
     if (!prompt.trim()) return setError('اكتب وصفاً أولاً');
-    setIsLoading(true); setError(null); setResult(null);
+    setIsLoading(true); setError(null); setResult(null); setJarUrl(null);
     try {
       const res = await fetch('/api/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt, type: hackType }),
+        body: JSON.stringify({ prompt }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'فشل التوليد');
@@ -147,36 +145,21 @@ function BuilderView({ hasApiKey }: { hasApiKey: boolean | null }) {
 
   return (
     <div className="w-full max-w-2xl px-5 py-10 text-center anim-fade-up">
-      <h1 className="text-4xl sm:text-6xl font-black tracking-tighter leading-tight mb-8 text-white">
-        Build your{' '}
-        <span className="title-gradient">Minecraft</span> hack.
+      <h1 className="text-4xl sm:text-6xl font-black tracking-tighter leading-tight mb-3 text-white">
+        Build your <span className="title-gradient">Minecraft</span> creation.
       </h1>
-
-      <div className="flex gap-2 mb-4 justify-center flex-wrap" role="group" aria-label="Project type">
-        {(['Fabric Hack Client', 'Spigot Plugin', 'Fabric Mod'] as HackType[]).map(t => (
-          <button
-            key={t}
-            onClick={() => setHackType(t)}
-            aria-pressed={hackType === t}
-            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 active:scale-95 ${
-              hackType === t
-                ? 'bg-wqr-orange text-black'
-                : 'bg-wqr-surface text-wqr-muted hover:text-white border border-white/10'
-            }`}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
+      <p className="text-wqr-muted text-sm mb-8">
+        اكتب طلبك بلغتك. الذكاء الاصطناعي يكتشف النوع تلقائياً (هاك، مود، بلوجن، سكربت).
+      </p>
 
       <div className="relative bg-wqr-surface/80 backdrop-blur border border-white/10 rounded-2xl p-2">
-        <label htmlFor="prompt" className="sr-only">وصف الهاك</label>
+        <label htmlFor="prompt" className="sr-only">وصف المطلوب</label>
         <textarea
           id="prompt"
           value={prompt}
           onChange={e => setPrompt(e.target.value)}
           className="w-full h-32 bg-transparent p-4 text-white resize-none focus:outline-none placeholder:text-wqr-muted/70"
-          placeholder="اكتب وصف الهاك هنا... (مثلاً: KillAura with 4.5 range and ESP)"
+          placeholder="مثال: سويلي هاك قتال قوي / اريد بلوجن للسيرفر يعطي اللاعب ذهباً عند الدخول"
         />
         <div className="absolute bottom-3 right-3">
           <button
@@ -197,7 +180,7 @@ function BuilderView({ hasApiKey }: { hasApiKey: boolean | null }) {
         disabled={isLoading || !hasApiKey}
         className="btn-shine mt-4 w-full py-4 rounded-xl bg-wqr-blue text-black font-bold text-lg hover:opacity-90 transition-all duration-200 active:scale-[.98] disabled:opacity-50 disabled:cursor-not-allowed"
       >
-        {isLoading ? 'جاري بناء الكود...' : 'Generate & Download ZIP'}
+        {isLoading ? 'جاري تحليل الطلب وبناء الكود...' : 'Generate & Download ZIP'}
       </button>
 
       {error && (
@@ -209,16 +192,59 @@ function BuilderView({ hasApiKey }: { hasApiKey: boolean | null }) {
       {result && (
         <div className="mt-6 p-6 rounded-2xl bg-wqr-surface/80 backdrop-blur border border-green-500/30 text-right anim-fade-up">
           <h3 className="text-green-400 font-bold text-lg mb-2">✅ تم التوليد بنجاح!</h3>
-          <p className="text-wqr-muted text-sm mb-4">الملف: {result.data.fileName}</p>
-          <pre className="bg-wqr-bg p-4 rounded-xl text-xs text-green-300 overflow-x-auto mb-4 max-h-40 whitespace-pre-wrap">{result.data.instructions}</pre>
+
+          <div className="mb-4 p-3 rounded-xl bg-wqr-blue/10 border border-wqr-blue/30 text-sm">
+            <p className="text-wqr-blue font-bold mb-1">
+              النوع المكتشف: {result.data.detectedType || 'غير محدد'}
+            </p>
+            {result.data.reason && (
+              <p className="text-wqr-muted">السبب: {result.data.reason}</p>
+            )}
+            <p className="text-white mt-2">هل تريد أن أبني المشروع بهذه الصيغة؟</p>
+          </div>
+
+          <p className="text-wqr-muted text-sm mb-2">الملف: {result.data.fileName}</p>
+          <pre className="bg-wqr-bg p-4 rounded-xl text-xs text-green-300 overflow-x-auto mb-4 max-h-40 whitespace-pre-wrap">
+            {result.data.instructions}
+          </pre>
+
           <button
             onClick={downloadZip}
             className="btn-shine w-full py-3 rounded-xl bg-green-500 text-black font-bold hover:bg-green-400 transition-colors duration-200 active:scale-95"
           >
             ⬇ تحميل ZIP
           </button>
-          <button onClick={async () => { const r = await fetch("/api/build-jar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fileName: result.data.fileName, code: result.data.code, gradle: result.data.gradle }) }); const j = await r.json(); if (r.ok) setJarUrl(j.actionsUrl); else alert("Build error: " + j.error); }} className="btn-shine mt-3 w-full py-3 rounded-xl bg-wqr-blue text-black font-bold hover:opacity-90 transition-all duration-200 active:scale-95">☁️ Build JAR on Cloud</button>
-          {jarUrl && (<a href={jarUrl} target="_blank" rel="noopener noreferrer" className="mt-3 block text-center text-wqr-blue underline text-sm">اضغط لمتابعة البناء وتنزيل الـ JAR →</a>)}
+
+          <button
+            onClick={async () => {
+              const r = await fetch('/api/build-jar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  fileName: result.data.fileName,
+                  code: result.data.code,
+                  gradle: result.data.gradle,
+                }),
+              });
+              const j = await r.json();
+              if (r.ok) setJarUrl(j.actionsUrl);
+              else alert('Build error: ' + j.error);
+            }}
+            className="btn-shine mt-3 w-full py-3 rounded-xl bg-wqr-blue text-black font-bold hover:opacity-90 transition-all duration-200 active:scale-95"
+          >
+            ☁️ Build JAR on Cloud
+          </button>
+
+          {jarUrl && (
+            <a
+              href={jarUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 block text-center text-wqr-blue underline text-sm"
+            >
+              اضغط لمتابعة البناء وتنزيل الـ JAR →
+            </a>
+          )}
         </div>
       )}
     </div>
