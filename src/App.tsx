@@ -94,6 +94,30 @@ const MicIcon = () => (
   </svg>
 );
 
+const MicWaves = () => (
+  <span className="mic-waves" aria-hidden="true">
+    <span></span><span></span><span></span><span></span><span></span>
+  </span>
+);
+
+/* زر المايكروفون الموحد */
+function MicButton({ isListening, toggle }: { isListening: boolean; toggle: () => void }) {
+  return (
+    <button
+      onClick={toggle}
+      aria-label={isListening ? 'إيقاف الاستماع' : 'بدء الإدخال الصوتي'}
+      aria-pressed={isListening}
+      className={`p-3 rounded-xl transition-all duration-200 active:scale-95 ${
+        isListening
+          ? 'bg-red-500 text-white mic-active'
+          : 'bg-wqr-bg text-wqr-muted hover:text-white hover:bg-wqr-surface border border-white/5'
+      }`}
+    >
+      {isListening ? <MicWaves /> : <MicIcon />}
+    </button>
+  );
+}
+
 /* ================= Builder ================= */
 function BuilderView({ hasApiKey }: { hasApiKey: boolean | null }) {
   const [prompt, setPrompt] = useState('');
@@ -164,58 +188,34 @@ function BuilderView({ hasApiKey }: { hasApiKey: boolean | null }) {
         اكتب طلبك بلغتك. الذكاء الاصطناعي يكتشف النوع والإصدار تلقائياً.
       </p>
 
-      {/* Version Selector */}
       <div className="mb-4 flex flex-wrap items-center justify-center gap-2">
         <label htmlFor="mc-version" className="text-wqr-muted text-sm">إصدار ماين كرافت:</label>
-        <select
-          id="mc-version"
-          value={version}
-          onChange={e => setVersion(e.target.value)}
-          className="bg-wqr-surface border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-wqr-orange"
-        >
+        <select id="mc-version" value={version} onChange={e => setVersion(e.target.value)}
+          className="bg-wqr-surface border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-wqr-orange">
           {MC_VERSIONS.map(v => <option key={v} value={v}>{v}</option>)}
         </select>
-        <input
-          value={version}
-          onChange={e => setVersion(e.target.value)}
+        <input value={version} onChange={e => setVersion(e.target.value)}
           className="bg-wqr-surface border border-white/10 rounded-lg px-3 py-2 text-white text-sm w-28 focus:outline-none focus:border-wqr-orange"
-          placeholder="أو اكتب إصدار"
-        />
+          placeholder="أو اكتب إصدار" />
       </div>
 
-      <div className="card-glow bg-wqr-surface/80 backdrop-blur rounded-2xl p-2 anim-border">
+      <div className="relative card-glow bg-wqr-surface/80 backdrop-blur rounded-2xl p-2 anim-border">
         <label htmlFor="prompt" className="sr-only">وصف المطلوب</label>
-        <textarea
-          id="prompt"
-          value={prompt}
-          onChange={e => setPrompt(e.target.value)}
+        <textarea id="prompt" value={prompt} onChange={e => setPrompt(e.target.value)}
           className="w-full h-32 bg-transparent p-4 text-white resize-none focus:outline-none placeholder:text-wqr-muted/70"
-          placeholder="مثال: سويلي هاك قتال قوي / اريد بلوجن للسيرفر يعطي اللاعب ذهباً عند الدخول"
-        />
+          placeholder="مثال: سويلي هاك قتال قوي / اريد بلوجن للسيرفر يعطي اللاعب ذهباً عند الدخول" />
         <div className="absolute bottom-3 right-3">
-          <button
-            onClick={toggle}
-            aria-label={isListening ? 'إيقاف الاستماع' : 'بدء الإدخال الصوتي'}
-            aria-pressed={isListening}
-            className={`p-3 rounded-xl transition-all duration-200 active:scale-95 ${isListening ? 'bg-red-500 text-white animate-pulse' : 'bg-wqr-bg text-wqr-muted hover:text-white'}`}
-          >
-            <MicIcon />
-          </button>
+          <MicButton isListening={isListening} toggle={toggle} />
         </div>
       </div>
 
-      <button
-        onClick={handleGenerate}
-        disabled={isLoading || !hasApiKey}
-        className={`btn-shine mt-4 w-full py-4 rounded-xl bg-wqr-blue text-black font-bold text-lg hover:opacity-90 transition-all duration-200 active:scale-[.98] disabled:opacity-50 disabled:cursor-not-allowed ${isLoading ? 'anim-pulse' : ''}`}
-      >
+      <button onClick={handleGenerate} disabled={isLoading || !hasApiKey}
+        className={`btn-shine mt-4 w-full py-4 rounded-xl bg-wqr-blue text-black font-bold text-lg hover:opacity-90 transition-all duration-200 active:scale-[.98] disabled:opacity-50 disabled:cursor-not-allowed ${isLoading ? 'anim-pulse' : ''}`}>
         {isLoading ? 'جاري تحليل الطلب وبناء الكود...' : 'Generate & Download ZIP'}
       </button>
 
       {error && (
-        <div role="alert" className="mt-4 p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm anim-fade-up">
-          {error}
-        </div>
+        <div role="alert" className="mt-4 p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm anim-fade-up">{error}</div>
       )}
 
       {result && (
@@ -319,10 +319,7 @@ function ChatView() {
       </div>
 
       <div className="flex gap-2 bg-wqr-surface/90 backdrop-blur p-2 rounded-2xl border border-white/10">
-        <button onClick={toggle} aria-label={isListening ? 'إيقاف الاستماع' : 'بدء الإدخال الصوتي'} aria-pressed={isListening}
-          className={`p-3 rounded-xl transition-all duration-200 active:scale-95 ${isListening ? 'bg-red-500 text-white animate-pulse' : 'bg-wqr-bg text-wqr-muted hover:text-white'}`}>
-          <MicIcon />
-        </button>
+        <MicButton isListening={isListening} toggle={toggle} />
         <label htmlFor="chat-input" className="sr-only">رسالة</label>
         <input id="chat-input" value={input} onChange={e => setInput(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } }}
