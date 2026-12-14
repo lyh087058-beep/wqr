@@ -1,11 +1,11 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import ParticlesBg from './components/ParticlesBg';
 import Markdown from './components/Markdown';
-import ImageGen from './components/ImageGen';
 import FileFix from './components/FileFix';
 import TiltCard from './components/TiltCard';
+import MobCharacters from './components/MobCharacters';
 
-type Page = 'builder' | 'chat' | 'image' | 'filefix';
+type Page = 'builder' | 'chat' | 'filefix';
 const STORAGE_KEY = 'wqr_token';
 const MAX_PROMPT = 10000;
 
@@ -27,15 +27,15 @@ export default function App() {
   const tabs: { id: Page; label: string; active: string }[] = [
     { id: 'builder', label: 'Builder', active: 'bg-wqr-orange text-black' },
     { id: 'chat', label: 'AI Chat', active: 'bg-wqr-blue text-black' },
-    { id: 'image', label: 'Image', active: 'bg-wqr-orange text-black' },
     { id: 'filefix', label: 'File Fix', active: 'bg-wqr-blue text-black' },
   ];
 
   return (
-    <div className="min-h-screen flex flex-col relative">
+    <div className="min-h-screen flex flex-col relative overflow-hidden">
       <div className="aurora-bg anim-bg-pulse" aria-hidden="true" />
       <div className="grid-3d" aria-hidden="true" />
       <ParticlesBg />
+      <MobCharacters />
 
       <header className="w-full px-4 py-4 flex items-center justify-between border-b border-white/5 backdrop-blur-sm bg-[#0A0E14]/60 sticky top-0 z-20">
         <div className="flex items-center gap-3">
@@ -62,7 +62,6 @@ export default function App() {
       <main className="flex-1 flex flex-col items-center relative z-10">
         {page === 'builder' && <BuilderView hasApiKey={hasApiKey} token={token} />}
         {page === 'chat' && <ChatView token={token} />}
-        {page === 'image' && <ImageGen token={token} />}
         {page === 'filefix' && <FileFix token={token} />}
       </main>
     </div>
@@ -90,10 +89,11 @@ function Gate({ onSuccess }: { onSuccess: (token: string) => void }) {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-5 relative">
+    <div className="min-h-screen flex items-center justify-center px-5 relative overflow-hidden">
       <div className="aurora-bg anim-bg-pulse" aria-hidden="true" />
       <div className="grid-3d" aria-hidden="true" />
-      <TiltCard className="w-full max-w-sm">
+      <MobCharacters />
+      <TiltCard className="w-full max-w-sm relative z-10">
         <div className="glass-3d p-8 rounded-2xl anim-rise">
           <div className="flex items-center gap-3 mb-6 justify-center">
             <div className="logo-3d anim-logo w-10 h-10 rounded-xl bg-wqr-orange flex items-center justify-center font-black text-black text-xl">W</div>
@@ -310,8 +310,8 @@ function ChatView({ token }: { token: string }) {
           <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
             <div className={`max-w-[88%] p-4 rounded-2xl ${
               m.role === 'user'
-                ? 'bg-wqr-orange text-black rounded-br-sm anim-msg-3d'
-                : 'glass-3d text-white rounded-bl-sm anim-msg-3d'
+                ? 'bg-wqr-orange text-black rounded-br-sm anim-user-send'
+                : 'glass-3d text-white rounded-bl-sm anim-ai-reply reply-card'
             }`} style={{ transformStyle: 'preserve-3d' }}>
               {m.role === 'user' ? <span className="text-sm leading-7 whitespace-pre-wrap">{m.text}</span> : <Markdown text={m.text} />}
             </div>
@@ -319,11 +319,11 @@ function ChatView({ token }: { token: string }) {
         ))}
         {isLoading && (
           <div className="flex justify-start">
-            <div className="glass-3d p-4 rounded-2xl rounded-bl-sm anim-msg-3d" style={{ transformStyle: 'preserve-3d' }}>
+            <div className="glass-3d p-4 rounded-2xl rounded-bl-sm anim-ai-reply reply-card" style={{ transformStyle: 'preserve-3d' }}>
               <span className="flex gap-2 items-center h-6" aria-label="جاري الكتابة">
-                <span className="typing-dot-2 w-2 h-2 bg-wqr-blue rounded-full inline-block" />
-                <span className="typing-dot-2 w-2 h-2 bg-wqr-orange rounded-full inline-block" />
-                <span className="typing-dot-2 w-2 h-2 bg-wqr-blue rounded-full inline-block" />
+                <span className="typing-orb w-2.5 h-2.5 bg-wqr-blue rounded-full inline-block" />
+                <span className="typing-orb w-2.5 h-2.5 bg-wqr-orange rounded-full inline-block" />
+                <span className="typing-orb w-2.5 h-2.5 bg-wqr-blue rounded-full inline-block" />
               </span>
             </div>
           </div>

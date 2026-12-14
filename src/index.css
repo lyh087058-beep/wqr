@@ -558,3 +558,98 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 .copy-btn-3d:hover { transform: translateY(-1px); box-shadow: 0 4px 0 rgba(0,0,0,.3); }
 .copy-btn-3d:active { transform: translateY(1px); box-shadow: 0 1px 0 rgba(0,0,0,.3); }
+
+/* ===== شخصيات ماين كرافت ===== */
+.mobs-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -12;
+  overflow: hidden;
+}
+
+.mob {
+  position: absolute;
+  width: 90px;
+  height: 90px;
+  opacity: .35;
+  filter: drop-shadow(0 0 12px rgba(79,195,247,.35));
+  image-rendering: pixelated;
+}
+
+.mob-steve     { top: 15%; left: 4%;  animation: mobFloat 6s ease-in-out infinite; }
+.mob-creeper   { top: 65%; left: 85%; animation: mobWalk 10s linear infinite, mobFloat 5s ease-in-out infinite; }
+.mob-enderman  { top: 25%; right: 5%; animation: mobFloat 7s ease-in-out infinite; }
+.mob-zombie    { top: 75%; left: 10%; animation: mobWalk 12s linear infinite, mobFloat 6s ease-in-out infinite; }
+.mob-skeleton  { top: 50%; left: 50%; animation: mobFloat 8s ease-in-out infinite, mobTilt 5s ease-in-out infinite; }
+.mob-herobrine { top: 8%; right: 30%; animation: mobGlitch 3s infinite; }
+
+@keyframes mobFloat {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-14px); }
+}
+
+@keyframes mobWalk {
+  0%   { transform: translateX(0); }
+  50%  { transform: translateX(40px); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes mobTilt {
+  0%, 100% { transform: rotate(0deg); }
+  50%      { transform: rotate(8deg); }
+}
+
+@keyframes mobGlitch {
+  0%, 100% { transform: translate(0, 0); opacity: .35; filter: drop-shadow(0 0 12px rgba(255,255,255,.4)); }
+  10%      { transform: translate(-2px, 1px); opacity: .6; filter: drop-shadow(0 0 20px rgba(255,255,255,.8)); }
+  20%      { transform: translate(2px, -1px); opacity: .25; filter: drop-shadow(0 0 10px rgba(255,255,255,.3)); }
+  30%      { transform: translate(0, 0); opacity: .5; }
+  40%      { transform: translate(-1px, -2px); opacity: .7; filter: drop-shadow(0 0 24px rgba(255,255,255,.9)); }
+  50%      { transform: translate(0, 0); opacity: .35; }
+}
+
+@media (max-width: 640px) {
+  .mob { width: 60px; height: 60px; opacity: .25; }
+}
+
+/* ===== أنيميشن أقوى للردود ===== */
+@keyframes aiReplyIn {
+  0%   { opacity: 0; transform: perspective(1200px) rotateY(-90deg) rotateX(15deg) scale(.7) translateY(30px); filter: blur(8px); }
+  50%  { opacity: 1; transform: perspective(1200px) rotateY(10deg) rotateX(-4deg) scale(1.05) translateY(-4px); filter: blur(0); }
+  75%  { transform: perspective(1200px) rotateY(-4deg) rotateX(2deg) scale(.99) translateY(0); }
+  100% { opacity: 1; transform: perspective(1200px) rotateY(0deg) rotateX(0) scale(1) translateY(0); }
+}
+.anim-ai-reply { animation: aiReplyIn .8s cubic-bezier(.2,.8,.3,1) both; }
+
+@keyframes userSendIn {
+  0%   { opacity: 0; transform: translateX(60px) rotateZ(6deg) scale(.85); }
+  70%  { transform: translateX(-4px) rotateZ(-2deg) scale(1.03); }
+  100% { opacity: 1; transform: translateX(0) rotateZ(0) scale(1); }
+}
+.anim-user-send { animation: userSendIn .5s cubic-bezier(.2,.8,.3,1) both; }
+
+@keyframes typingOrb {
+  0%, 100% { transform: scale(1); opacity: .7; }
+  50%      { transform: scale(1.4); opacity: 1; }
+}
+.typing-orb { animation: typingOrb 1s ease-in-out infinite; }
+.typing-orb:nth-child(2) { animation-delay: .2s; }
+.typing-orb:nth-child(3) { animation-delay: .4s; }
+
+/* توهج بطاقة الرد */
+.reply-card {
+  position: relative;
+}
+.reply-card::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: linear-gradient(120deg, rgba(79,195,247,.4), rgba(255,122,0,.4), rgba(79,195,247,.4));
+  background-size: 200% auto;
+  z-index: -1;
+  animation: borderFlow 3s linear infinite;
+  filter: blur(8px);
+  opacity: .6;
+}
