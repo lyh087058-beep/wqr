@@ -5,6 +5,7 @@ import FileFix from './components/FileFix';
 import TiltCard from './components/TiltCard';
 import MobCharacters from './components/MobCharacters';
 import { LangProvider, useLang } from './i18n';
+import { pickVoice, cleanForSpeech } from './tts';
 
 type Page = 'builder' | 'chat' | 'filefix';
 type ChatMode = 'general' | 'minecraft' | 'iraqi';
@@ -24,7 +25,7 @@ export default function App() {
 }
 
 function AppInner() {
-  const { t, lang, toggle } = useLang();
+  const { t, toggle } = useLang();
   const [token, setToken] = useState<string | null>(() => localStorage.getItem(STORAGE_KEY));
   const [page, setPage] = useState<Page>('builder');
   const [hasApiKey, setHasApiKey] = useState<boolean | null>(null);
@@ -131,7 +132,7 @@ function Gate({ onSuccess }: { onSuccess: (token: string) => void }) {
   );
 }
 
-/* ===== Speech Recognition (Press-and-Hold) ===== */
+/* ===== Speech Recognition ===== */
 function useSpeechPressAndHold(onResult: (text: string) => void) {
   const [isListening, setIsListening] = useState(false);
   const [supported, setSupported] = useState(true);
@@ -216,46 +217,32 @@ function useTTS() {
     const synth = window.speechSynthesis;
     synth.cancel();
 
-    // تنظيف Markdown
-    const clean = text
-      .replace(/```[\s\S]*?```/g, ' كود ')
-      .replace(/`([^`]+)`/g, '$1')
-      .replace(/\*\*([^*]+)\*\*/g, '$1')
-      .replace(/[*_#>]/g, '')
-      .replace(/\n+/g, '. ')
-      .replace(/\s+/g, ' ')
-      .trim();
-
+    const clean = cleanForSpeech(text);
     if (!clean) return;
 
-    const utter = new SpeechSynthesisUtterance(clean);
-
-    // اختيار الصوت
     const isIraqi = opts.mode === 'iraqi';
     const langCode = opts.lang === 'en' ? 'en' : 'ar';
-    const preferredLangs = isIraqi
-      ? ['ar-IQ', 'ar-SA', 'ar-EG', 'ar']
-      : langCode === 'en'
-        ? ['en-US', 'en-GB', 'en']
-        : ['ar-SA', 'ar-EG', 'ar'];
+    const voice = pickVoice(voices, langCode, isIraqi);
 
-    let voice = voices.find(v => preferredLangs.some(p => v.lang.toLowerCase().startsWith(p.toLowerCase())));
-    if (!voice) voice = voices.find(v => v.lang.toLowerCase().startsWith(langCode));
-    if (voice) utter.voice = voice;
-
-    if (isIraqi) {
-      utter.pitch = 0.7;   // خشن/رجولي
-      utter.rate = 0.95;
-      utter.volume = 1;
-    } else if (langCode === 'en') {
-      utter.pitch = 1;
-      utter.rate = 1;
+    const utter = new SpeechSynthesisUtterance(clean);
+    if (voice) {
+      utter.voice = voice;
+      utter.lang = voice.lang;
     } else {
-      utter.pitch = 1;
-      utter.rate = 1;
+      utter.lang = langCode === 'en' ? 'en-US' : 'ar-SA';
     }
 
-    utter.lang = voice?.lang || (langCode === 'en' ? 'en-US' : 'ar-SA');
+    if (isIraqi) {
+      utter.pitch = 0.55;
+      utter.rate = 0.9;
+    } else if (langCode === 'en') {
+      utter.pitch = 0.85;
+      utter.rate = 1;
+    } else {
+      utter.pitch = 0.85;
+      utter.rate = 1;
+    }
+    utter.volume = 1;
     synth.speak(utter);
   }, [enabled, voices]);
 
@@ -436,16 +423,8 @@ function ChatView({ token }: { token: string }) {
   const isIraqi = mode === 'iraqi';
   const endpoint = isMinecraft ? '/api/chat-minecraft' : isIraqi ? '/api/chat-iraqi' : '/api/chat';
   const storageKey = `wqr_chat_${mode}`;
-  const initialGreeting = isMinecraft
-    ? t('chat_greeting_minecraft')
-    : isIraqi
-      ? t('chat_greeting_iraqi')
-      : t('chat_greeting_general');
-  const placeholder = isMinecraft
-    ? t('chat_placeholder_minecraft')
-    : isIraqi
-      ? t('chat_placeholder_iraqi')
-      : t('chat_placeholder_general');
+  const initialGreeting = isMinecraft ? t('chat_greeting_minecraft') : isIraqi ? t('chat_greeting_iraqi') : t('chat_greeting_general');
+  const placeholder = isMinecraft ? t('chat_placeholder_minecraft') : isIraqi ? t('chat_placeholder_iraqi') : t('chat_placeholder_general');
 
   const [messages, setMessages] = useState<{ role: 'user' | 'ai'; text: string; id: number }[]>(() => {
     try {
