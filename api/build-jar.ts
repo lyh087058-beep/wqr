@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: '21'
       - name: Grant execute permission
         run: chmod +x gradlew || true
       - name: Build with Gradle
@@ -27,9 +27,7 @@ jobs:
 `;
 
 function getJavaVersion(mcVersion: string): number {
-  // Minecraft 26.x يحتاج Java 25
   if (mcVersion.startsWith('26.')) return 25;
-  // 1.21.x يحتاج Java 21
   return 21;
 }
 
@@ -52,7 +50,6 @@ tasks.withType(JavaCompile) { options.encoding = 'UTF-8' }
 
 function fabricBuildGradle(ver: string) {
   const javaVer = getJavaVersion(ver);
-  // 26.x يستخدم Loom 1.18+ و Java 25
   if (ver.startsWith('26.')) {
     return `plugins { id 'net.fabricmc.fabric-loom' version '1.18-SNAPSHOT' }
 group = 'com.wqr.generated'
@@ -69,7 +66,6 @@ java {
 }
 `;
   }
-  // 1.21.x يستخدم Loom remap
   return `plugins { id 'fabric-loom' version '1.10-SNAPSHOT' }
 group = 'com.wqr.generated'
 version = '1.0.0'
@@ -139,6 +135,34 @@ async function gh(path: string, method: string, body: any, token: string) {
   });
 }
 
+async function ensureMainBranch(owner: string, repo: string, ghToken: string): Promise<string> {
+  // 1) جرّب قراءة refs/heads/main
+  const refRes = await gh(`/repos/${owner}/${repo}/git/ref/heads/main`, 'GET', null, ghToken);
+  if (refRes.ok) {
+    const j = await refRes.json();
+    return (j as any).object.sha;
+  }
+
+  // 2) إذا المستودع فارغ أو main غير موجود — ننشئ commit أول عبر Contents API
+  const initRes = await gh(`/repos/${owner}/${repo}/contents/README.md`, 'PUT', {
+    message: 'Initial commit',
+    content: Buffer.from('# WQR Builds\nAuto-generated build repository.\n').toString('base64'),
+  }, ghToken);
+
+  if (!initRes.ok) {
+    const errText = await initRes.text();
+    throw new Error('Cannot initialize empty repo: ' + errText);
+  }
+
+  // 3) بعد الإنشاء، main موجود — نقرأ SHA
+  const retryRes = await gh(`/repos/${owner}/${repo}/git/ref/heads/main`, 'GET', null, ghToken);
+  if (!retryRes.ok) {
+    throw new Error('Cannot read main after init: ' + await retryRes.text());
+  }
+  const j = await retryRes.json();
+  return (j as any).object.sha;
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
@@ -161,26 +185,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const gradle = pickGradle(detectedType, mcVersion);
 
   try {
-    const refRes = await gh(`/repos/${owner}/${repo}/git/ref/heads/main`, 'GET', null, ghToken);
-    let sha: string;
-    if (refRes.status === 404) {
-      const initRes = await gh(`/repos/${owner}/${repo}/contents/.wqr-init`, 'PUT', {
-        message: 'init',
-        content: Buffer.from('init').toString('base64'),
-      }, ghToken);
-      if (!initRes.ok) throw new Error('Init repo failed: ' + await initRes.text());
-      sha = ((await initRes.json()) as any).commit.sha;
-    } else if (!refRes.ok) {
-      throw new Error('GitHub ref error: ' + await refRes.text());
-    } else {
-      sha = ((await refRes.json()) as any).object.sha;
-    }
+    const sha = await ensureMainBranch(owner, repo, ghToken);
 
     const brRes = await gh(`/repos/${owner}/${repo}/git/refs`, 'POST', {
       ref: `refs/heads/${branch}`,
       sha,
     }, ghToken);
-    if (!brRes.ok) throw new Error('Branch create failed: ' + await brRes.text());
+    if (!brRes.ok) {
+      const errText = await brRes.text();
+      throw new Error('Branch create failed: ' + errText);
+    }
 
     const files: Record<string, string> = {
       'build.gradle': gradle,
@@ -211,7 +225,10 @@ api-version: '${mcVersion}'
         content: Buffer.from(content).toString('base64'),
         branch,
       }, ghToken);
-      if (!put.ok) throw new Error(`Put ${path} failed: ` + await put.text());
+      if (!put.ok) {
+        const errText = await put.text();
+        throw new Error(`Put ${path} failed: ` + errText);
+      }
     }
 
     res.status(200).json({
