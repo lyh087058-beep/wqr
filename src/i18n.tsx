@@ -8,6 +8,7 @@ export const TEXTS: Record<Lang, Record<string, string>> = {
     tab_builder: 'Builder',
     tab_chat: 'AI Chat',
     tab_mchat: 'MC Chat',
+    tab_iraqi: 'عراقي',
     tab_filefix: 'File Fix',
     ready: 'جاهز',
     no_key: 'لا يوجد مفتاح',
@@ -39,6 +40,7 @@ export const TEXTS: Record<Lang, Record<string, string>> = {
     builder_jar_link: 'اضغط لمتابعة البناء وتنزيل الـ JAR →',
     chat_placeholder_minecraft: 'اسألني عن ماين كرافت...',
     chat_placeholder_general: 'اسألني عن أي شيء...',
+    chat_placeholder_iraqi: 'احچي وياي عراقي...',
     chat_send: 'إرسال',
     chat_new: 'محادثة جديدة',
     chat_clear: 'مسح',
@@ -46,6 +48,7 @@ export const TEXTS: Record<Lang, Record<string, string>> = {
     chat_error: 'خطأ',
     chat_greeting_minecraft: '## أهلاً بك!\n\nأنا **WQR Minecraft AI** — مساعدك المتخصص في **Minecraft Java**.\n\n- اسألني عن الهاكات والمودات والبلوجنات\n- أو أي شيء يخص برمجة ماين كرافت\n\nكيف أساعدك؟',
     chat_greeting_general: '## أهلاً بك!\n\nأنا **WQR AI** — مساعدك الذكي.\n\n- اسألني عن أي شيء\n- برمجة، رياضيات، طبخ، تاريخ، أي شي\n\nكيف أساعدك؟',
+    chat_greeting_iraqi: '## هلا بيك!\n\nأنا **أبو علي** — عراقي أصيل، أحچي بلهجة عراقية.\n\n- اسألني عن أي شي\n- برمجة، ماين كرافت، طبخ، رياضيات، أي شي\n\nشنو أسويلك اليوم؟',
     filefix_title_1: 'حل',
     filefix_title_2: 'ماين كرافت',
     filefix_title_3: 'مشاكل ملفاتك.',
@@ -68,6 +71,7 @@ export const TEXTS: Record<Lang, Record<string, string>> = {
     tab_builder: 'Builder',
     tab_chat: 'AI Chat',
     tab_mchat: 'MC Chat',
+    tab_iraqi: 'Iraqi',
     tab_filefix: 'File Fix',
     ready: 'Ready',
     no_key: 'No Key',
@@ -99,6 +103,7 @@ export const TEXTS: Record<Lang, Record<string, string>> = {
     builder_jar_link: 'Click to follow the build and download the JAR →',
     chat_placeholder_minecraft: 'Ask me anything about Minecraft...',
     chat_placeholder_general: 'Ask me anything...',
+    chat_placeholder_iraqi: 'Talk to me in Iraqi...',
     chat_send: 'Send',
     chat_new: 'New Chat',
     chat_clear: 'Clear',
@@ -106,6 +111,7 @@ export const TEXTS: Record<Lang, Record<string, string>> = {
     chat_error: 'Error',
     chat_greeting_minecraft: '## Welcome!\n\nI am **WQR Minecraft AI** — your **Minecraft Java** specialist.\n\n- Ask about hacks, mods, and plugins\n- Or anything related to Minecraft development\n\nHow can I help?',
     chat_greeting_general: '## Welcome!\n\nI am **WQR AI** — your smart assistant.\n\n- Ask me about anything\n- Programming, math, cooking, history, anything\n\nHow can I help?',
+    chat_greeting_iraqi: '## Welcome!\n\nI am **Abu Ali** — authentic Iraqi, I speak the Iraqi dialect.\n\n- Ask me about anything\n- Programming, Minecraft, cooking, math, anything\n\nWhat can I do for you?',
     filefix_title_1: 'Fix your',
     filefix_title_2: 'Minecraft',
     filefix_title_3: 'files.',
@@ -129,7 +135,11 @@ const LangContext = createContext<{ lang: Lang; t: (key: string) => string; togg
 
 export function LangProvider({ children }: { children: ReactNode }) {
   const [lang, setLang] = useState<Lang>(() => (localStorage.getItem('wqr_lang') as Lang) || 'ar');
-  useEffect(() => { localStorage.setItem('wqr_lang', lang); document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; }, [lang]);
+  useEffect(() => {
+    localStorage.setItem('wqr_lang', lang);
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  }, [lang]);
   const t = (key: string) => TEXTS[lang][key] || key;
   const toggle = () => setLang(l => (l === 'ar' ? 'en' : 'ar'));
   return <LangContext.Provider value={{ lang, t, toggle }}>{children}</LangContext.Provider>;
