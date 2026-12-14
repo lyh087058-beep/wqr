@@ -143,6 +143,28 @@ function BuilderView({ hasApiKey }: { hasApiKey: boolean | null }) {
     link.click();
   };
 
+  const handleBuildJar = async () => {
+    if (!result) return;
+    try {
+      const r = await fetch('/api/build-jar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fileName: result.data.fileName,
+          code: result.data.code,
+          detectedType: result.data.detectedType,
+        }),
+      });
+      const j = await r.json();
+      if (r.ok) setJarUrl(j.actionsUrl);
+      else alert('Build error: ' + (j.error || 'unknown'));
+    } catch (e: any) {
+      alert('Build error: ' + e.message);
+    }
+  };
+
+  const isSkript = result?.data?.detectedType === 'Skript';
+
   return (
     <div className="w-full max-w-2xl px-5 py-10 text-center anim-fade-up">
       <h1 className="text-4xl sm:text-6xl font-black tracking-tighter leading-tight mb-3 text-white">
@@ -215,25 +237,20 @@ function BuilderView({ hasApiKey }: { hasApiKey: boolean | null }) {
             ⬇ تحميل ZIP
           </button>
 
-          <button
-            onClick={async () => {
-              const r = await fetch('/api/build-jar', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  fileName: result.data.fileName,
-                  code: result.data.code,
-                  gradle: result.data.gradle,
-                }),
-              });
-              const j = await r.json();
-              if (r.ok) setJarUrl(j.actionsUrl);
-              else alert('Build error: ' + j.error);
-            }}
-            className="btn-shine mt-3 w-full py-3 rounded-xl bg-wqr-blue text-black font-bold hover:opacity-90 transition-all duration-200 active:scale-95"
-          >
-            ☁️ Build JAR on Cloud
-          </button>
+          {!isSkript && (
+            <button
+              onClick={handleBuildJar}
+              className="btn-shine mt-3 w-full py-3 rounded-xl bg-wqr-blue text-black font-bold hover:opacity-90 transition-all duration-200 active:scale-95"
+            >
+              ☁️ Build JAR on Cloud
+            </button>
+          )}
+
+          {isSkript && (
+            <p className="mt-3 text-wqr-muted text-xs text-center">
+              Skript لا يحتاج بناء JAR — حمّل الـ ZIP وضعه في مجلد السكربتات.
+            </p>
+          )}
 
           {jarUrl && (
             <a
