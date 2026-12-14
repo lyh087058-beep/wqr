@@ -113,40 +113,82 @@ function Gate({ onSuccess }: { onSuccess: (token: string) => void }) {
   );
 }
 
-function useSpeech(onResult: (text: string) => void) {
+/* ===== Voice: Press-and-Hold ===== */
+function useSpeechPressAndHold(onResult: (text: string) => void) {
   const [isListening, setIsListening] = useState(false);
   const [supported, setSupported] = useState(true);
   const recRef = useRef<any>(null);
   const cbRef = useRef(onResult);
   cbRef.current = onResult;
+
   useEffect(() => {
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SR) { setSupported(false); return; }
     const rec = new SR();
-    rec.continuous = true; rec.interimResults = true; rec.lang = 'ar-IQ';
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.lang = 'ar-IQ';
     rec.onresult = (e: any) => {
       let final = '';
-      for (let i = e.resultIndex; i < e.results.length; ++i) if (e.results[i].isFinal) final += e.results[i][0].transcript;
+      for (let i = e.resultIndex; i < e.results.length; ++i) {
+        if (e.results[i].isFinal) final += e.results[i][0].transcript;
+      }
       if (final) cbRef.current(final);
     };
     rec.onerror = () => setIsListening(false);
     rec.onend = () => setIsListening(false);
     recRef.current = rec;
   }, []);
-  const toggle = useCallback(() => {
-    if (!supported || !recRef.current) return alert('المتصفح لا يدعم الإدخال الصوتي.');
-    if (isListening) { recRef.current.stop(); setIsListening(false); } else { recRef.current.start(); setIsListening(true); }
-  }, [isListening, supported]);
-  return { isListening, toggle, supported };
+
+  const start = useCallback(() => {
+    if (!supported || !recRef.current) {
+      alert('المتصفح لا يدعم الإدخال الصوتي. استخدم Chrome على الرابط الآمن.');
+      return;
+    }
+    try {
+      recRef.current.start();
+      setIsListening(true);
+    } catch {}
+  }, [supported]);
+
+  const stop = useCallback(() => {
+    try { recRef.current?.stop(); } catch {}
+    setIsListening(false);
+  }, []);
+
+  return { isListening, start, stop, supported };
 }
 
 const MicIcon = () => (<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>);
 const MicWaves = () => (<span className="mic-waves" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></span>);
 
-function MicButton({ isListening, toggle }: { isListening: boolean; toggle: () => void }) {
+function MicButton({ isListening, start, stop }: { isListening: boolean; start: () => void; stop: () => void }) {
+  const onPointerDown = (e: React.PointerEvent) => {
+    e.preventDefault();
+    start();
+  };
+  const onPointerUp = (e: React.PointerEvent) => {
+    e.preventDefault();
+    stop();
+  };
+  const onPointerCancel = () => stop();
+  const onPointerLeave = () => { if (isListening) stop(); };
+
   return (
-    <button onClick={toggle} aria-label={isListening ? 'إيقاف الاستماع' : 'بدء الإدخال الصوتي'} aria-pressed={isListening}
-      className={`btn-3d p-3 rounded-xl transition-all duration-200 active:scale-95 ${isListening ? 'bg-red-500 text-white mic-active' : 'bg-wqr-bg text-wqr-muted hover:text-white hover:bg-wqr-surface border border-white/5'}`}>
+    <button
+      onPointerDown={onPointerDown}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerCancel}
+      onPointerLeave={onPointerLeave}
+      onContextMenu={e => e.preventDefault()}
+      aria-label={isListening ? 'جاري الاستماع — اترك الإصبع للإيقاف' : 'اضغط واستمر للتحدث'}
+      aria-pressed={isListening}
+      className={`btn-3d p-3 rounded-xl transition-all duration-200 select-none touch-none ${
+        isListening
+          ? 'bg-red-500 text-white mic-active scale-110'
+          : 'bg-wqr-bg text-wqr-muted hover:text-white hover:bg-wqr-surface border border-white/5'
+      }`}
+    >
       {isListening ? <MicWaves /> : <MicIcon />}
     </button>
   );
@@ -159,7 +201,7 @@ function BuilderView({ hasApiKey, token }: { hasApiKey: boolean | null; token: s
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<any>(null);
   const [jarUrl, setJarUrl] = useState<string | null>(null);
-  const { isListening, toggle } = useSpeech(t => setPrompt(p => (p ? p + ' ' + t : t)));
+  const { isListening, start, stop } = useSpeechPressAndHold(t => setPrompt(p => (p ? p + ' ' + t : t)));
 
   const charCount = prompt.length;
   const charClass = charCount > MAX_PROMPT * 0.9 ? 'char-counter danger' : charCount > MAX_PROMPT * 0.7 ? 'char-counter warn' : 'char-counter';
@@ -236,7 +278,9 @@ function BuilderView({ hasApiKey, token }: { hasApiKey: boolean | null; token: s
           <div className="absolute bottom-3 left-3">
             <span className={charClass}>{charCount.toLocaleString()} / {MAX_PROMPT.toLocaleString()}</span>
           </div>
-          <div className="absolute bottom-3 right-3"><MicButton isListening={isListening} toggle={toggle} /></div>
+          <div className="absolute bottom-3 right-3">
+            <MicButton isListening={isListening} start={start} stop={stop} />
+          </div>
         </div>
       </TiltCard>
 
@@ -272,13 +316,13 @@ function BuilderView({ hasApiKey, token }: { hasApiKey: boolean | null; token: s
 
 function ChatView({ token }: { token: string }) {
   const [messages, setMessages] = useState<{ role: 'user' | 'ai'; text: string; id: number }[]>([
-    { role: 'ai', text: '## Welcome\n\nأهلاً بك! أنا **WQR AI**، مساعدك في **Minecraft Java**.\n\n- اسألني عن الهاكات والمودات\n- أو اطلب بلوجن أو سكربت\n\nكيف أساعدك اليوم؟', id: 0 },
+    { role: 'ai', text: '## أهلاً بك!\n\nأنا **WQR AI** — مساعدك الذكي.\n\n- اسألني عن أي شيء\n- أو اطلب كود، شرح، أفكار، أي شي\n\nكيف أساعدك؟', id: 0 },
   ]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [sessionId] = useState(() => Math.random().toString(36).substring(2, 9));
   const endRef = useRef<HTMLDivElement>(null);
-  const { isListening, toggle } = useSpeech(t => setInput(p => (p ? p + ' ' + t : t)));
+  const { isListening, start, stop } = useSpeechPressAndHold(t => setInput(p => (p ? p + ' ' + t : t)));
   const nextId = useRef(1);
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages, isLoading]);
@@ -332,12 +376,12 @@ function ChatView({ token }: { token: string }) {
       </div>
 
       <div className="flex gap-2 glass-3d p-2 rounded-2xl">
-        <MicButton isListening={isListening} toggle={toggle} />
+        <MicButton isListening={isListening} start={start} stop={stop} />
         <label htmlFor="chat-input" className="sr-only">رسالة</label>
         <input id="chat-input" value={input} onChange={e => setInput(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } }}
           className="input-glow flex-1 bg-transparent px-4 text-white focus:outline-none placeholder:text-wqr-muted/70 rounded-xl"
-          placeholder="اسألني أي شيء عن ماين كرافت..." />
+          placeholder="اسألني عن أي شيء..." />
         <button onClick={sendMessage} disabled={isLoading || !input.trim()}
           className="btn-3d btn-shine px-6 py-3 rounded-xl bg-wqr-blue text-black font-bold hover:opacity-90 transition-all duration-200 active:scale-95 disabled:opacity-50">
           {isLoading ? '...' : 'إرسال'}
