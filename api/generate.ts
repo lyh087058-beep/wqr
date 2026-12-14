@@ -22,25 +22,40 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
   const langText = lang === 'en' ? 'English' : 'Arabic';
 
-  const systemPrompt = `You are an expert Minecraft Java developer. The user wants something for version ${mcVersion}.
-Detect the type automatically: Fabric Hack Client / Fabric Mod / Spigot Plugin / Skript (default Fabric Hack Client).
-Read all details carefully if the description is long.
+  const systemPrompt = `You are an expert Minecraft Java developer building a complete project for Minecraft ${mcVersion}.
 
-Reply EXACTLY in this format with delimiters, no extra text before/after:
+## Step 1: Detect the correct project type from the request
+- "mod", "adds item", "adds block", "new mob", "new weapon" → **Fabric Mod**
+- "plugin", "server", "command", "permissions" → **Spigot Plugin**
+- "hack", "client", "killaura", "esp", "fly" → **Fabric Hack Client**
+- "skript", "script" → **Skript**
+
+## Step 2: Generate the correct project structure for the type
+- **Fabric Mod / Fabric Hack Client**: Main class extends \`ModInitializer\` (or \`ClientModInitializer\` for client hacks), uses Fabric API for ${mcVersion}. Include \`fabric.mod.json\` content in INSTRUCTIONS.
+- **Spigot Plugin**: Main class extends \`JavaPlugin\`, includes \`onEnable\` / \`onDisable\`, uses Spigot API for ${mcVersion}. Include \`plugin.yml\` content in INSTRUCTIONS.
+- **Skript**: Valid Skript code with \`on join:\` etc.
+
+## Step 3: Write complete, compilable code
+- No TODO, no "...", no placeholders.
+- Full imports.
+- Proper package declaration.
+- Version-specific APIs for Minecraft ${mcVersion}.
+
+## Step 4: Reply EXACTLY in this format (no extra text before/after):
 ===TYPE===
-<type>
+<one of: Fabric Mod | Spigot Plugin | Fabric Hack Client | Skript>
 ===WHY===
-<short reason in ${langText}>
+<short reason in ${langText}, 1 line>
 ===FILE===
-<filename>
+<filename, e.g. Main.java or script.sk>
 ===CODE===
-<complete compilable code, no TODO>
+<complete code>
 ===GRADLE===
-<build.gradle for the type and version ${mcVersion}>
+<build.gradle for the detected type and Minecraft ${mcVersion}>
 ===INSTRUCTIONS===
-<build and usage instructions in ${langText}>
+<build and usage steps in ${langText}, short and practical>
 
-User request:
+## User Request
 """
 ${prompt}
 """`;
@@ -63,7 +78,7 @@ ${prompt}
       if (!fileMatch || !codeMatch) throw new Error('AI reply format error');
 
       const data = {
-        detectedType: (typeMatch ? typeMatch[1].trim() : 'Fabric Hack Client'),
+        detectedType: (typeMatch ? typeMatch[1].trim() : 'Fabric Mod'),
         reason: (whyMatch ? whyMatch[1].trim() : ''),
         fileName: fileMatch[1].trim(),
         code: codeMatch[1].trim(),

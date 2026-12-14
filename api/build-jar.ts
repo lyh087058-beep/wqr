@@ -57,7 +57,7 @@ java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaV
 
 function pickGradle(type: string, ver: string) {
   if (type === 'Spigot Plugin') return spigotGradle(ver);
-  if (type === 'Fabric Hack Client' || type === 'Fabric Mod') return fabricGradle(ver);
+  if (type === 'Fabric Mod' || type === 'Fabric Hack Client') return fabricGradle(ver);
   return spigotGradle(ver);
 }
 
@@ -79,9 +79,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const expected = process.env.APP_PASSWORD;
   const token = req.headers['x-wqr-token'];
   const expectedToken = expected ? Buffer.from(expected).toString('base64') : '';
-  if (!expected || token !== expectedToken) {
-    return res.status(401).json({ error: 'Unauthorized' });
-  }
+  if (!expected || token !== expectedToken) return res.status(401).json({ error: 'Unauthorized' });
 
   const { fileName, code, detectedType, version } = req.body || {};
   if (!fileName || !code) return res.status(400).json({ error: 'fileName and code required' });
@@ -132,6 +130,19 @@ version: 1.0.0
 main: com.wqr.generated.${pluginName}
 api-version: '${mcVersion}'
 `;
+    }
+
+    if (detectedType === 'Fabric Mod' || detectedType === 'Fabric Hack Client') {
+      const modId = fileName.replace('.java', '').toLowerCase();
+      files['src/main/resources/fabric.mod.json'] = JSON.stringify({
+        schemaVersion: 1,
+        id: modId,
+        version: '1.0.0',
+        name: modId,
+        environment: detectedType === 'Fabric Hack Client' ? 'client' : '*',
+        entrypoints: { main: [`com.wqr.generated.${fileName.replace('.java', '')}`] },
+        depends: { fabricloader: '>=0.15.0', minecraft: `~${mcVersion}` },
+      }, null, 2);
     }
 
     for (const [path, content] of Object.entries(files)) {
