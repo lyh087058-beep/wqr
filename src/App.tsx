@@ -349,7 +349,6 @@ function BuilderView({ hasApiKey, token }: { hasApiKey: boolean | null; token: s
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<any>(null);
-  const [jarUrl, setJarUrl] = useState<string | null>(null);
   const { isListening, start, stop } = useSpeechPressAndHold(t => setPrompt(p => (p ? p + ' ' + t : t)));
 
   const charCount = prompt.length;
@@ -358,7 +357,7 @@ function BuilderView({ hasApiKey, token }: { hasApiKey: boolean | null; token: s
   const handleGenerate = async () => {
     if (!prompt.trim()) return setError(t('builder_error_empty'));
     if (charCount > MAX_PROMPT) return setError(t('builder_error_too_long'));
-    setIsLoading(true); setError(null); setResult(null); setJarUrl(null);
+    setIsLoading(true); setError(null); setResult(null);
     try {
       const res = await fetch('/api/generate', {
         method: 'POST',
@@ -378,21 +377,6 @@ function BuilderView({ hasApiKey, token }: { hasApiKey: boolean | null; token: s
     link.download = `wqr-${result.data.detectedType?.replace(/\s+/g,'-').toLowerCase() || 'project'}-${version}.zip`;
     link.click();
   };
-
-  const handleBuildJar = async () => {
-    if (!result) return;
-    try {
-      const r = await fetch('/api/build-jar', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-wqr-token': token },
-        body: JSON.stringify({ fileName: result.data.fileName, code: result.data.code, detectedType: result.data.detectedType, version }),
-      });
-      const j = await r.json();
-      if (r.ok) setJarUrl(j.actionsUrl); else alert('Build error: ' + (j.error || 'unknown'));
-    } catch (e: any) { alert('Build error: ' + e.message); }
-  };
-
-  const isSkript = result?.data?.detectedType === 'Skript';
 
   return (
     <div className="w-full max-w-2xl px-5 py-10 text-center anim-fade-up">
@@ -445,9 +429,6 @@ function BuilderView({ hasApiKey, token }: { hasApiKey: boolean | null; token: s
           <p className="text-wqr-muted text-sm mb-2">{t('builder_file')}: {result.data.fileName}</p>
           <pre className="bg-wqr-bg p-4 rounded-xl text-xs text-green-300 overflow-x-auto mb-4 max-h-40 whitespace-pre-wrap">{result.data.instructions}</pre>
           <button onClick={downloadZip} className="btn-shine w-full py-3 rounded-xl bg-green-500 text-black font-bold hover:bg-green-400 transition-colors duration-200 active:scale-95">{t('builder_download')}</button>
-          {!isSkript && (<button onClick={handleBuildJar} className="btn-shine mt-3 w-full py-3 rounded-xl bg-wqr-blue text-black font-bold hover:opacity-90 transition-all duration-200 active:scale-95">{t('builder_build_jar')}</button>)}
-          {isSkript && (<p className="mt-3 text-wqr-muted text-xs text-center">{t('builder_skript_note')}</p>)}
-          {jarUrl && (<a href={jarUrl} target="_blank" rel="noopener noreferrer" className="mt-3 block text-center text-wqr-blue underline text-sm">{t('builder_jar_link')}</a>)}
         </div>
       )}
     </div>
@@ -504,14 +485,12 @@ function ChatView({ token }: { token: string }) {
     tts.stop();
     setMode(m);
     if (!currentChat || currentChat.messages.length <= 1) {
-      // إذا المحادثة الحالية فارغة (رسالة افتتاحية فقط) — نغير فقط
       if (currentChat) {
         setChats(prev => prev.map(c => c.id === currentChat.id
           ? { ...c, mode: m, messages: [{ role: 'ai', text: defaultGreeting(m, t), id: 0 }] }
           : c));
       }
     } else {
-      // فيه رسائل — نبدأ محادثة جديدة
       createNewChat(m);
     }
   };
@@ -534,7 +513,6 @@ function ChatView({ token }: { token: string }) {
       setSessionId(Math.random().toString(36).substring(2, 9));
     }
 
-    // إضافة رسالة المستخدم
     setChats(prev => prev.map(c => {
       if (c.id !== chatId) return c;
       const updated = { ...c, messages: [...c.messages, { role: 'user' as const, text: userMsg, id: nextId.current++ }] };
@@ -595,7 +573,6 @@ function ChatView({ token }: { token: string }) {
 
   return (
     <div className="w-full max-w-3xl flex-1 flex flex-col p-4 anim-fade-up relative">
-      {/* Drawer */}
       {drawerOpen && (
         <div className="fixed inset-0 z-40 flex" onClick={() => setDrawerOpen(false)}>
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
@@ -650,7 +627,6 @@ function ChatView({ token }: { token: string }) {
         </div>
       )}
 
-      {/* Top bar */}
       <div className="flex justify-between mb-2 gap-2 flex-wrap">
         <div className="flex gap-2 items-center">
           <button
@@ -677,7 +653,6 @@ function ChatView({ token }: { token: string }) {
         </div>
       </div>
 
-      {/* Messages */}
       <div className="flex-1 overflow-y-auto mb-4 space-y-3" aria-live="polite">
         {messages.map((m) => (
           <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
