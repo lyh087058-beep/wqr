@@ -4,6 +4,7 @@ import Markdown from './components/Markdown';
 import FileFix from './components/FileFix';
 import TiltCard from './components/TiltCard';
 import MobCharacters from './components/MobCharacters';
+import { LangProvider, useLang } from './i18n';
 
 type Page = 'builder' | 'chat' | 'mchat' | 'filefix';
 const STORAGE_KEY = 'wqr_token';
@@ -12,6 +13,15 @@ const MAX_PROMPT = 10000;
 const MC_VERSIONS = ['1.21','1.21.1','1.21.2','1.21.3','1.21.4','1.21.5','1.21.6','1.21.7','1.21.8','1.21.9','1.21.10','1.22','23.1','24.1','25.1','25.2','25.3','26.1','26.2','26.3'];
 
 export default function App() {
+  return (
+    <LangProvider>
+      <AppInner />
+    </LangProvider>
+  );
+}
+
+function AppInner() {
+  const { t, lang, toggle } = useLang();
   const [token, setToken] = useState<string | null>(() => localStorage.getItem(STORAGE_KEY));
   const [page, setPage] = useState<Page>('builder');
   const [hasApiKey, setHasApiKey] = useState<boolean | null>(null);
@@ -24,11 +34,11 @@ export default function App() {
 
   if (!token) return <Gate onSuccess={t => { localStorage.setItem(STORAGE_KEY, t); setToken(t); }} />;
 
-  const tabs: { id: Page; label: string; active: string }[] = [
-    { id: 'builder', label: 'Builder', active: 'bg-wqr-orange text-black' },
-    { id: 'chat', label: 'AI Chat', active: 'bg-wqr-blue text-black' },
-    { id: 'mchat', label: 'MC Chat', active: 'bg-wqr-orange text-black' },
-    { id: 'filefix', label: 'File Fix', active: 'bg-wqr-blue text-black' },
+  const tabs: { id: Page; labelKey: string; active: string }[] = [
+    { id: 'builder', labelKey: 'tab_builder', active: 'bg-wqr-orange text-black' },
+    { id: 'chat', labelKey: 'tab_chat', active: 'bg-wqr-blue text-black' },
+    { id: 'mchat', labelKey: 'tab_mchat', active: 'bg-wqr-orange text-black' },
+    { id: 'filefix', labelKey: 'tab_filefix', active: 'bg-wqr-blue text-black' },
   ];
 
   return (
@@ -45,17 +55,21 @@ export default function App() {
         </div>
         <div className="flex items-center gap-2 flex-wrap justify-end">
           <div className="flex bg-wqr-surface rounded-xl p-1 border border-white/10 flex-wrap" role="tablist">
-            {tabs.map(t => (
-              <button key={t.id} role="tab" aria-selected={page === t.id}
-                onClick={() => setPage(t.id)}
-                className={`px-3 py-2 rounded-lg text-xs font-bold transition-all duration-200 ${page === t.id ? t.active : 'text-wqr-muted hover:text-white'}`}>
-                {t.label}
+            {tabs.map(tab => (
+              <button key={tab.id} role="tab" aria-selected={page === tab.id}
+                onClick={() => setPage(tab.id)}
+                className={`px-3 py-2 rounded-lg text-xs font-bold transition-all duration-200 ${page === tab.id ? tab.active : 'text-wqr-muted hover:text-white'}`}>
+                {t(tab.labelKey)}
               </button>
             ))}
           </div>
+          <button onClick={toggle} aria-label={t('lang_switch_tip')} title={t('lang_switch_tip')}
+            className="px-3 py-2 rounded-lg text-xs font-bold bg-wqr-surface border border-white/10 text-wqr-blue hover:bg-wqr-blue/10 transition-all">
+            {t('lang_toggle')}
+          </button>
           <div className="flex items-center gap-2">
             <span className={`w-2 h-2 rounded-full anim-sparkle ${hasApiKey ? 'bg-green-500' : 'bg-red-500'}`} />
-            <span className="text-xs text-wqr-muted hidden sm:inline">{hasApiKey ? 'Ready' : 'No Key'}</span>
+            <span className="text-xs text-wqr-muted hidden sm:inline">{hasApiKey ? t('ready') : t('no_key')}</span>
           </div>
         </div>
       </header>
@@ -71,6 +85,7 @@ export default function App() {
 }
 
 function Gate({ onSuccess }: { onSuccess: (token: string) => void }) {
+  const { t } = useLang();
   const [pw, setPw] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -85,7 +100,7 @@ function Gate({ onSuccess }: { onSuccess: (token: string) => void }) {
         body: JSON.stringify({ password: pw }),
       });
       const j = await r.json();
-      if (!r.ok || !j.ok) throw new Error('كلمة المرور غير صحيحة');
+      if (!r.ok || !j.ok) throw new Error(t('gate_error'));
       onSuccess(j.token);
     } catch (e: any) { setError(e.message); } finally { setLoading(false); }
   };
@@ -101,13 +116,13 @@ function Gate({ onSuccess }: { onSuccess: (token: string) => void }) {
             <div className="logo-3d anim-logo w-10 h-10 rounded-xl bg-wqr-orange flex items-center justify-center font-black text-black text-xl">W</div>
             <span className="font-bold text-lg text-white">WQR</span>
           </div>
-          <p className="text-wqr-muted text-sm text-center mb-6">هذا الموقع خاص. أدخل كلمة المرور للمتابعة.</p>
+          <p className="text-wqr-muted text-sm text-center mb-6">{t('gate_title')}</p>
           <input type="password" value={pw} onChange={e => setPw(e.target.value)} onKeyDown={e => e.key === 'Enter' && submit()}
-            className="input-glow w-full bg-wqr-bg border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none" placeholder="كلمة المرور" autoFocus />
+            className="input-glow w-full bg-wqr-bg border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none" placeholder={t('gate_placeholder')} autoFocus />
           {error && <p className="text-red-400 text-sm mt-3 text-center anim-shake">{error}</p>}
           <button onClick={submit} disabled={loading || !pw.trim()}
             className="btn-3d btn-shine mt-4 w-full py-3 rounded-xl bg-wqr-blue text-black font-bold hover:opacity-90 transition-all active:scale-95 disabled:opacity-50">
-            {loading ? 'جاري التحقق...' : 'دخول'}
+            {loading ? t('gate_loading') : t('gate_button')}
           </button>
         </div>
       </TiltCard>
@@ -115,7 +130,6 @@ function Gate({ onSuccess }: { onSuccess: (token: string) => void }) {
   );
 }
 
-/* ===== Voice: Press-and-Hold (fixed) ===== */
 function useSpeechPressAndHold(onResult: (text: string) => void) {
   const [isListening, setIsListening] = useState(false);
   const [supported, setSupported] = useState(true);
@@ -141,24 +155,14 @@ function useSpeechPressAndHold(onResult: (text: string) => void) {
       if (final) cbRef.current(final);
     };
     rec.onerror = (e: any) => {
-      // لا نغلق إلا إذا كان خطأ فعلي
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-        setIsListening(false);
-      }
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') setIsListening(false);
     };
     rec.onend = () => {
-      // إذا المستخدم لم يرفع إصبعه (auto-restart)
-      if (!userStoppedRef.current) {
-        try { rec.start(); } catch {}
-      } else {
-        setIsListening(false);
-      }
+      if (!userStoppedRef.current) { try { rec.start(); } catch {} }
+      else setIsListening(false);
     };
     recRef.current = rec;
-    return () => {
-      try { rec.stop(); } catch {}
-      recRef.current = null;
-    };
+    return () => { try { rec.stop(); } catch {} recRef.current = null; };
   }, []);
 
   const start = useCallback(() => {
@@ -167,12 +171,7 @@ function useSpeechPressAndHold(onResult: (text: string) => void) {
       return;
     }
     userStoppedRef.current = false;
-    try {
-      recRef.current.start();
-      setIsListening(true);
-    } catch (e) {
-      // إذا كان يعمل بالفعل، لا نفعل شيئاً
-    }
+    try { recRef.current.start(); setIsListening(true); } catch {}
   }, [supported]);
 
   const stop = useCallback(() => {
@@ -217,8 +216,6 @@ function MicButton({ isListening, start, stop }: { isListening: boolean; start: 
         }
       }}
       onContextMenu={e => e.preventDefault()}
-      aria-label={isListening ? 'جاري الاستماع — اترك الإصبع للإيقاف' : 'اضغط واستمر للتحدث'}
-      aria-pressed={isListening}
       className={`btn-3d p-3 rounded-xl transition-all duration-200 select-none touch-none ${
         isListening
           ? 'bg-red-500 text-white mic-active scale-110'
@@ -231,6 +228,7 @@ function MicButton({ isListening, start, stop }: { isListening: boolean; start: 
 }
 
 function BuilderView({ hasApiKey, token }: { hasApiKey: boolean | null; token: string }) {
+  const { t, lang } = useLang();
   const [prompt, setPrompt] = useState('');
   const [version, setVersion] = useState('1.21.1');
   const [isLoading, setIsLoading] = useState(false);
@@ -243,17 +241,17 @@ function BuilderView({ hasApiKey, token }: { hasApiKey: boolean | null; token: s
   const charClass = charCount > MAX_PROMPT * 0.9 ? 'char-counter danger' : charCount > MAX_PROMPT * 0.7 ? 'char-counter warn' : 'char-counter';
 
   const handleGenerate = async () => {
-    if (!prompt.trim()) return setError('اكتب وصفاً أولاً');
-    if (charCount > MAX_PROMPT) return setError(`الطلب طويل جداً (الحد ${MAX_PROMPT} حرف)`);
+    if (!prompt.trim()) return setError(t('builder_error_empty'));
+    if (charCount > MAX_PROMPT) return setError(t('builder_error_too_long'));
     setIsLoading(true); setError(null); setResult(null); setJarUrl(null);
     try {
       const res = await fetch('/api/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-wqr-token': token },
-        body: JSON.stringify({ prompt, version }),
+        body: JSON.stringify({ prompt, version, lang }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'فشل التوليد');
+      if (!res.ok) throw new Error(data.error || 'Failed');
       setResult(data);
     } catch (err: any) { setError(err.message); } finally { setIsLoading(false); }
   };
@@ -285,32 +283,31 @@ function BuilderView({ hasApiKey, token }: { hasApiKey: boolean | null; token: s
     <div className="w-full max-w-2xl px-5 py-10 text-center anim-tilt-in">
       <div className="anim-depth-float inline-block">
         <h1 className="text-4xl sm:text-6xl font-black tracking-tighter leading-tight mb-1 text-3d-glow">
-          Build your <span className="title-gradient">Minecraft</span> creation.
+          {t('builder_title_1')} <span className="title-gradient">{t('builder_title_2')}</span> {t('builder_title_3')}
         </h1>
       </div>
       <div className="title-underline" aria-hidden="true" />
-      <p className="text-wqr-muted text-sm mb-8">اكتب طلبك بلغتك. الذكاء الاصطناعي يكتشف النوع والإصدار تلقائياً.</p>
+      <p className="text-wqr-muted text-sm mb-8">{t('builder_subtitle')}</p>
 
       <TiltCard className="mb-4">
         <div className="flex flex-wrap items-center justify-center gap-2">
-          <label htmlFor="mc-version" className="text-wqr-muted text-sm">إصدار ماين كرافت:</label>
+          <label htmlFor="mc-version" className="text-wqr-muted text-sm">{t('builder_version_label')}</label>
           <select id="mc-version" value={version} onChange={e => setVersion(e.target.value)}
             className="input-glow bg-wqr-surface border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none">
             {MC_VERSIONS.map(v => <option key={v} value={v}>{v}</option>)}
           </select>
           <input value={version} onChange={e => setVersion(e.target.value)}
             className="input-glow bg-wqr-surface border border-white/10 rounded-lg px-3 py-2 text-white text-sm w-28 focus:outline-none"
-            placeholder="أو اكتب إصدار" />
+            placeholder={t('builder_version_placeholder')} />
         </div>
       </TiltCard>
 
       <TiltCard>
         <div className={`relative card-glow glass-3d rounded-2xl p-2 anim-border ${isLoading ? 'loading-frame' : ''}`}>
-          <label htmlFor="prompt" className="sr-only">وصف المطلوب</label>
-          <textarea id="prompt" value={prompt} onChange={e => setPrompt(e.target.value)}
+          <textarea value={prompt} onChange={e => setPrompt(e.target.value)}
             maxLength={MAX_PROMPT + 500}
             className="w-full h-40 bg-transparent p-4 text-white resize-none focus:outline-none placeholder:text-wqr-muted/70"
-            placeholder="مثال: سويلي هاك قتال قوي / اريد بلوجن للسيرفر يعطي اللاعب ذهباً عند الدخول. يمكنك كتابة وصف طويل بكل التفاصيل..." />
+            placeholder={t('builder_prompt_placeholder')} />
           <div className="absolute bottom-3 left-3">
             <span className={charClass}>{charCount.toLocaleString()} / {MAX_PROMPT.toLocaleString()}</span>
           </div>
@@ -322,7 +319,7 @@ function BuilderView({ hasApiKey, token }: { hasApiKey: boolean | null; token: s
 
       <button onClick={handleGenerate} disabled={isLoading || !hasApiKey || charCount > MAX_PROMPT}
         className={`btn-3d btn-generate btn-shine mt-4 w-full py-4 rounded-xl bg-wqr-blue text-black font-bold text-lg hover:opacity-90 transition-all duration-200 active:scale-[.98] disabled:opacity-50 disabled:cursor-not-allowed ${isLoading ? 'anim-pulse anim-glow-blue' : ''}`}>
-        {isLoading ? 'جاري تحليل الطلب وبناء الكود...' : 'Generate & Download ZIP'}
+        {isLoading ? t('builder_generating') : t('builder_generate')}
       </button>
 
       {error && <div role="alert" className="mt-4 p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm anim-wobble-3d">{error}</div>}
@@ -330,19 +327,19 @@ function BuilderView({ hasApiKey, token }: { hasApiKey: boolean | null; token: s
       {result && (
         <TiltCard className="mt-6">
           <div className="p-6 rounded-2xl glass-3d border border-green-500/30 text-right anim-tilt-in card-glow">
-            <h3 className="text-green-400 font-bold text-lg mb-2">✅ تم التوليد بنجاح!</h3>
+            <h3 className="text-green-400 font-bold text-lg mb-2">{t('builder_success')}</h3>
             <div className="mb-4 p-3 rounded-xl bg-wqr-blue/10 border border-wqr-blue/30 text-sm">
-              <p className="text-wqr-blue font-bold mb-1">النوع المكتشف: {result.data.detectedType || 'غير محدد'}</p>
-              <p className="text-wqr-muted">الإصدار: {result.data.version || version}</p>
-              {result.data.reason && <p className="text-wqr-muted">السبب: {result.data.reason}</p>}
-              <p className="text-white mt-2">هل تريد أن أبني المشروع بهذه الصيغة؟</p>
+              <p className="text-wqr-blue font-bold mb-1">{t('builder_detected')}: {result.data.detectedType || '?'}</p>
+              <p className="text-wqr-muted">{t('builder_version')}: {result.data.version || version}</p>
+              {result.data.reason && <p className="text-wqr-muted">{t('builder_reason')}: {result.data.reason}</p>}
+              <p className="text-white mt-2">{t('builder_confirm')}</p>
             </div>
-            <p className="text-wqr-muted text-sm mb-2">الملف: {result.data.fileName}</p>
+            <p className="text-wqr-muted text-sm mb-2">{t('builder_file')}: {result.data.fileName}</p>
             <pre className="bg-wqr-bg p-4 rounded-xl text-xs text-green-300 overflow-x-auto mb-4 max-h-40 whitespace-pre-wrap">{result.data.instructions}</pre>
-            <button onClick={downloadZip} className="btn-3d btn-shine anim-glow-green w-full py-3 rounded-xl bg-green-500 text-black font-bold hover:bg-green-400 transition-colors duration-200 active:scale-95">⬇ تحميل ZIP</button>
-            {!isSkript && (<button onClick={handleBuildJar} className="btn-3d btn-shine mt-3 w-full py-3 rounded-xl bg-wqr-blue text-black font-bold hover:opacity-90 transition-all duration-200 active:scale-95">☁️ Build JAR on Cloud</button>)}
-            {isSkript && (<p className="mt-3 text-wqr-muted text-xs text-center">Skript لا يحتاج بناء JAR — حمّل الـ ZIP وضعه في مجلد السكربتات.</p>)}
-            {jarUrl && (<a href={jarUrl} target="_blank" rel="noopener noreferrer" className="mt-3 block text-center text-wqr-blue underline text-sm">اضغط لمتابعة البناء وتنزيل الـ JAR →</a>)}
+            <button onClick={downloadZip} className="btn-3d btn-shine anim-glow-green w-full py-3 rounded-xl bg-green-500 text-black font-bold hover:bg-green-400 transition-colors duration-200 active:scale-95">{t('builder_download')}</button>
+            {!isSkript && (<button onClick={handleBuildJar} className="btn-3d btn-shine mt-3 w-full py-3 rounded-xl bg-wqr-blue text-black font-bold hover:opacity-90 transition-all duration-200 active:scale-95">{t('builder_build_jar')}</button>)}
+            {isSkript && (<p className="mt-3 text-wqr-muted text-xs text-center">{t('builder_skript_note')}</p>)}
+            {jarUrl && (<a href={jarUrl} target="_blank" rel="noopener noreferrer" className="mt-3 block text-center text-wqr-blue underline text-sm">{t('builder_jar_link')}</a>)}
           </div>
         </TiltCard>
       )}
@@ -351,15 +348,19 @@ function BuilderView({ hasApiKey, token }: { hasApiKey: boolean | null; token: s
 }
 
 function ChatView({ token, mode }: { token: string; mode: 'general' | 'minecraft' }) {
+  const { t, lang } = useLang();
   const isMinecraft = mode === 'minecraft';
   const endpoint = isMinecraft ? '/api/chat-minecraft' : '/api/chat';
-  const initialGreeting = isMinecraft
-    ? '## أهلاً بك!\n\nأنا **WQR Minecraft AI** — مساعدك المتخصص في **Minecraft Java**.\n\n- اسألني عن الهاكات والمودات والبلوجنات\n- أو أي شيء يخص برمجة ماين كرافت\n\nكيف أساعدك؟'
-    : '## أهلاً بك!\n\nأنا **WQR AI** — مساعدك الذكي.\n\n- اسألني عن أي شيء\n- برمجة، رياضيات، طبخ، تاريخ، أي شي\n\nكيف أساعدك؟';
+  const storageKey = isMinecraft ? 'wqr_chat_mchat' : 'wqr_chat_general';
+  const initialGreeting = isMinecraft ? t('chat_greeting_minecraft') : t('chat_greeting_general');
 
-  const [messages, setMessages] = useState<{ role: 'user' | 'ai'; text: string; id: number }[]>([
-    { role: 'ai', text: initialGreeting, id: 0 },
-  ]);
+  const [messages, setMessages] = useState<{ role: 'user' | 'ai'; text: string; id: number }[]>(() => {
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return [{ role: 'ai', text: initialGreeting, id: 0 }];
+  });
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [sessionId] = useState(() => Math.random().toString(36).substring(2, 9));
@@ -367,11 +368,17 @@ function ChatView({ token, mode }: { token: string; mode: 'general' | 'minecraft
   const { isListening, start, stop } = useSpeechPressAndHold(t => setInput(p => (p ? p + ' ' + t : t)));
   const nextId = useRef(1);
 
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages, isLoading]);
   useEffect(() => {
-    setMessages([{ role: 'ai', text: initialGreeting, id: 0 }]);
+    try { localStorage.setItem(storageKey, JSON.stringify(messages)); } catch {}
+  }, [messages, storageKey]);
+
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages, isLoading]);
+
+  const newChat = () => {
+    const fresh = [{ role: 'ai', text: initialGreeting, id: 0 }];
+    setMessages(fresh);
     nextId.current = 1;
-  }, [mode, initialGreeting]);
+  };
 
   const sendMessage = async () => {
     if (!input.trim() || isLoading) return;
@@ -383,18 +390,23 @@ function ChatView({ token, mode }: { token: string; mode: 'general' | 'minecraft
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-wqr-token': token },
-        body: JSON.stringify({ message: userMsg, sessionId }),
+        body: JSON.stringify({ message: userMsg, sessionId, lang }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Request failed');
+      if (!res.ok) throw new Error(data.error || 'Failed');
       setMessages(prev => [...prev, { role: 'ai', text: data.reply, id: nextId.current++ }]);
     } catch (err: any) {
-      setMessages(prev => [...prev, { role: 'ai', text: `⚠️ خطأ: ${err.message}`, id: nextId.current++ }]);
+      setMessages(prev => [...prev, { role: 'ai', text: `${t('chat_error')}: ${err.message}`, id: nextId.current++ }]);
     } finally { setIsLoading(false); }
   };
 
   return (
     <div className="w-full max-w-3xl flex-1 flex flex-col p-4 anim-tilt-in">
+      <div className="flex justify-end mb-2">
+        <button onClick={newChat} className="btn-3d btn-shine px-4 py-2 rounded-lg bg-wqr-surface border border-white/10 text-wqr-muted hover:text-white text-xs font-bold transition-all">
+          + {t('chat_new')}
+        </button>
+      </div>
       <div className="flex-1 overflow-y-auto mb-4 space-y-3" aria-live="polite" style={{ perspective: '1400px' }}>
         {messages.map((m) => (
           <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
@@ -410,7 +422,7 @@ function ChatView({ token, mode }: { token: string; mode: 'general' | 'minecraft
         {isLoading && (
           <div className="flex justify-start">
             <div className="glass-3d p-4 rounded-2xl rounded-bl-sm anim-ai-reply reply-card" style={{ transformStyle: 'preserve-3d' }}>
-              <span className="flex gap-2 items-center h-6" aria-label="جاري الكتابة">
+              <span className="flex gap-2 items-center h-6" aria-label={t('chat_thinking')}>
                 <span className="typing-orb w-2.5 h-2.5 bg-wqr-blue rounded-full inline-block" />
                 <span className="typing-orb w-2.5 h-2.5 bg-wqr-orange rounded-full inline-block" />
                 <span className="typing-orb w-2.5 h-2.5 bg-wqr-blue rounded-full inline-block" />
@@ -423,14 +435,13 @@ function ChatView({ token, mode }: { token: string; mode: 'general' | 'minecraft
 
       <div className="flex gap-2 glass-3d p-2 rounded-2xl">
         <MicButton isListening={isListening} start={start} stop={stop} />
-        <label htmlFor="chat-input" className="sr-only">رسالة</label>
-        <input id="chat-input" value={input} onChange={e => setInput(e.target.value)}
+        <input value={input} onChange={e => setInput(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } }}
           className="input-glow flex-1 bg-transparent px-4 text-white focus:outline-none placeholder:text-wqr-muted/70 rounded-xl"
-          placeholder={isMinecraft ? 'اسألني عن ماين كرافت...' : 'اسألني عن أي شيء...'} />
+          placeholder={isMinecraft ? t('chat_placeholder_minecraft') : t('chat_placeholder_general')} />
         <button onClick={sendMessage} disabled={isLoading || !input.trim()}
           className="btn-3d btn-shine px-6 py-3 rounded-xl bg-wqr-blue text-black font-bold hover:opacity-90 transition-all duration-200 active:scale-95 disabled:opacity-50">
-          {isLoading ? '...' : 'إرسال'}
+          {isLoading ? '...' : t('chat_send')}
         </button>
       </div>
     </div>

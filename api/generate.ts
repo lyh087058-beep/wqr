@@ -11,40 +11,36 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const expected = process.env.APP_PASSWORD;
   const token = req.headers['x-wqr-token'];
   const expectedToken = expected ? Buffer.from(expected).toString('base64') : '';
-  if (!expected || token !== expectedToken) {
-    return res.status(401).json({ error: 'Unauthorized' });
-  }
+  if (!expected || token !== expectedToken) return res.status(401).json({ error: 'Unauthorized' });
 
-  const { prompt, version } = req.body || {};
+  const { prompt, version, lang } = req.body || {};
   if (!prompt || typeof prompt !== 'string') return res.status(400).json({ error: 'Prompt required' });
-  if (prompt.length > MAX_PROMPT) {
-    return res.status(400).json({ error: `الطلب طويل جداً (الحد ${MAX_PROMPT} حرف)` });
-  }
+  if (prompt.length > MAX_PROMPT) return res.status(400).json({ error: 'Prompt too long' });
   if (!process.env.GEMINI_API_KEY) return res.status(500).json({ error: 'API Key missing' });
 
   const mcVersion = version || '1.21.1';
   const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+  const langText = lang === 'en' ? 'English' : 'Arabic';
 
-  const systemPrompt = `أنت خبير Minecraft Java. المستخدم وصف ما يريد. الإصدار: ${mcVersion}.
-اكتشف النوع تلقائياً: Fabric Hack Client / Fabric Mod / Spigot Plugin / Skript (الافتراضي Fabric Hack Client).
+  const systemPrompt = `You are an expert Minecraft Java developer. The user wants something for version ${mcVersion}.
+Detect the type automatically: Fabric Hack Client / Fabric Mod / Spigot Plugin / Skript (default Fabric Hack Client).
+Read all details carefully if the description is long.
 
-إذا كان الوصف طويلاً (يتضمن عدة متطلبات أو وحدات)، فاقرأ كل التفاصيل ونفذها بدقة.
-
-أرجع الرد بهذه الصيغة بالضبط:
+Reply EXACTLY in this format with delimiters, no extra text before/after:
 ===TYPE===
-<النوع>
+<type>
 ===WHY===
-<سبب قصير بالعربية>
+<short reason in ${langText}>
 ===FILE===
-<اسم الملف>
+<filename>
 ===CODE===
-<كود كامل صالح للترجمة، لا TODO>
+<complete compilable code, no TODO>
 ===GRADLE===
-<build.gradle مناسب للنوع والإصدار ${mcVersion}>
+<build.gradle for the type and version ${mcVersion}>
 ===INSTRUCTIONS===
-<خطوات البناء والاستخدام بالعربية>
+<build and usage instructions in ${langText}>
 
-طلب المستخدم:
+User request:
 """
 ${prompt}
 """`;
@@ -91,5 +87,5 @@ ${prompt}
     }
   }
 
-  res.status(503).json({ error: 'كل الموديلات مشغولة.' });
+  res.status(503).json({ error: 'All models busy.' });
 }
