@@ -5,7 +5,7 @@ import FileFix from './components/FileFix';
 import TiltCard from './components/TiltCard';
 import MobCharacters from './components/MobCharacters';
 
-type Page = 'builder' | 'chat' | 'filefix';
+type Page = 'builder' | 'chat' | 'mchat' | 'filefix';
 const STORAGE_KEY = 'wqr_token';
 const MAX_PROMPT = 10000;
 
@@ -27,6 +27,7 @@ export default function App() {
   const tabs: { id: Page; label: string; active: string }[] = [
     { id: 'builder', label: 'Builder', active: 'bg-wqr-orange text-black' },
     { id: 'chat', label: 'AI Chat', active: 'bg-wqr-blue text-black' },
+    { id: 'mchat', label: 'MC Chat', active: 'bg-wqr-orange text-black' },
     { id: 'filefix', label: 'File Fix', active: 'bg-wqr-blue text-black' },
   ];
 
@@ -61,7 +62,8 @@ export default function App() {
 
       <main className="flex-1 flex flex-col items-center relative z-10">
         {page === 'builder' && <BuilderView hasApiKey={hasApiKey} token={token} />}
-        {page === 'chat' && <ChatView token={token} />}
+        {page === 'chat' && <ChatView token={token} mode="general" />}
+        {page === 'mchat' && <ChatView token={token} mode="minecraft" />}
         {page === 'filefix' && <FileFix token={token} />}
       </main>
     </div>
@@ -113,12 +115,13 @@ function Gate({ onSuccess }: { onSuccess: (token: string) => void }) {
   );
 }
 
-/* ===== Voice: Press-and-Hold ===== */
+/* ===== Voice: Press-and-Hold (fixed) ===== */
 function useSpeechPressAndHold(onResult: (text: string) => void) {
   const [isListening, setIsListening] = useState(false);
   const [supported, setSupported] = useState(true);
   const recRef = useRef<any>(null);
   const cbRef = useRef(onResult);
+  const userStoppedRef = useRef(false);
   cbRef.current = onResult;
 
   useEffect(() => {
@@ -128,6 +131,8 @@ function useSpeechPressAndHold(onResult: (text: string) => void) {
     rec.continuous = true;
     rec.interimResults = true;
     rec.lang = 'ar-IQ';
+    rec.maxAlternatives = 1;
+
     rec.onresult = (e: any) => {
       let final = '';
       for (let i = e.resultIndex; i < e.results.length; ++i) {
@@ -135,9 +140,25 @@ function useSpeechPressAndHold(onResult: (text: string) => void) {
       }
       if (final) cbRef.current(final);
     };
-    rec.onerror = () => setIsListening(false);
-    rec.onend = () => setIsListening(false);
+    rec.onerror = (e: any) => {
+      // لا نغلق إلا إذا كان خطأ فعلي
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        setIsListening(false);
+      }
+    };
+    rec.onend = () => {
+      // إذا المستخدم لم يرفع إصبعه (auto-restart)
+      if (!userStoppedRef.current) {
+        try { rec.start(); } catch {}
+      } else {
+        setIsListening(false);
+      }
+    };
     recRef.current = rec;
+    return () => {
+      try { rec.stop(); } catch {}
+      recRef.current = null;
+    };
   }, []);
 
   const start = useCallback(() => {
@@ -145,13 +166,17 @@ function useSpeechPressAndHold(onResult: (text: string) => void) {
       alert('المتصفح لا يدعم الإدخال الصوتي. استخدم Chrome على الرابط الآمن.');
       return;
     }
+    userStoppedRef.current = false;
     try {
       recRef.current.start();
       setIsListening(true);
-    } catch {}
+    } catch (e) {
+      // إذا كان يعمل بالفعل، لا نفعل شيئاً
+    }
   }, [supported]);
 
   const stop = useCallback(() => {
+    userStoppedRef.current = true;
     try { recRef.current?.stop(); } catch {}
     setIsListening(false);
   }, []);
@@ -163,23 +188,34 @@ const MicIcon = () => (<svg xmlns="http://www.w3.org/2000/svg" width="20" height
 const MicWaves = () => (<span className="mic-waves" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></span>);
 
 function MicButton({ isListening, start, stop }: { isListening: boolean; start: () => void; stop: () => void }) {
+  const activePointerRef = useRef<number | null>(null);
+
   const onPointerDown = (e: React.PointerEvent) => {
     e.preventDefault();
+    if (activePointerRef.current !== null) return;
+    activePointerRef.current = e.pointerId;
+    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
     start();
   };
-  const onPointerUp = (e: React.PointerEvent) => {
-    e.preventDefault();
+
+  const releasePointer = (e: React.PointerEvent) => {
+    if (activePointerRef.current === null) return;
+    if (e.pointerId !== activePointerRef.current) return;
+    activePointerRef.current = null;
     stop();
   };
-  const onPointerCancel = () => stop();
-  const onPointerLeave = () => { if (isListening) stop(); };
 
   return (
     <button
       onPointerDown={onPointerDown}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerCancel}
-      onPointerLeave={onPointerLeave}
+      onPointerUp={releasePointer}
+      onPointerCancel={releasePointer}
+      onLostPointerCapture={(e) => {
+        if (activePointerRef.current !== null && e.pointerId === activePointerRef.current) {
+          activePointerRef.current = null;
+          stop();
+        }
+      }}
       onContextMenu={e => e.preventDefault()}
       aria-label={isListening ? 'جاري الاستماع — اترك الإصبع للإيقاف' : 'اضغط واستمر للتحدث'}
       aria-pressed={isListening}
@@ -314,9 +350,15 @@ function BuilderView({ hasApiKey, token }: { hasApiKey: boolean | null; token: s
   );
 }
 
-function ChatView({ token }: { token: string }) {
+function ChatView({ token, mode }: { token: string; mode: 'general' | 'minecraft' }) {
+  const isMinecraft = mode === 'minecraft';
+  const endpoint = isMinecraft ? '/api/chat-minecraft' : '/api/chat';
+  const initialGreeting = isMinecraft
+    ? '## أهلاً بك!\n\nأنا **WQR Minecraft AI** — مساعدك المتخصص في **Minecraft Java**.\n\n- اسألني عن الهاكات والمودات والبلوجنات\n- أو أي شيء يخص برمجة ماين كرافت\n\nكيف أساعدك؟'
+    : '## أهلاً بك!\n\nأنا **WQR AI** — مساعدك الذكي.\n\n- اسألني عن أي شيء\n- برمجة، رياضيات، طبخ، تاريخ، أي شي\n\nكيف أساعدك؟';
+
   const [messages, setMessages] = useState<{ role: 'user' | 'ai'; text: string; id: number }[]>([
-    { role: 'ai', text: '## أهلاً بك!\n\nأنا **WQR AI** — مساعدك الذكي.\n\n- اسألني عن أي شيء\n- أو اطلب كود، شرح، أفكار، أي شي\n\nكيف أساعدك؟', id: 0 },
+    { role: 'ai', text: initialGreeting, id: 0 },
   ]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -326,6 +368,10 @@ function ChatView({ token }: { token: string }) {
   const nextId = useRef(1);
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages, isLoading]);
+  useEffect(() => {
+    setMessages([{ role: 'ai', text: initialGreeting, id: 0 }]);
+    nextId.current = 1;
+  }, [mode, initialGreeting]);
 
   const sendMessage = async () => {
     if (!input.trim() || isLoading) return;
@@ -334,7 +380,7 @@ function ChatView({ token }: { token: string }) {
     setMessages(prev => [...prev, { role: 'user', text: userMsg, id: nextId.current++ }]);
     setIsLoading(true);
     try {
-      const res = await fetch('/api/chat', {
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-wqr-token': token },
         body: JSON.stringify({ message: userMsg, sessionId }),
@@ -381,7 +427,7 @@ function ChatView({ token }: { token: string }) {
         <input id="chat-input" value={input} onChange={e => setInput(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } }}
           className="input-glow flex-1 bg-transparent px-4 text-white focus:outline-none placeholder:text-wqr-muted/70 rounded-xl"
-          placeholder="اسألني عن أي شيء..." />
+          placeholder={isMinecraft ? 'اسألني عن ماين كرافت...' : 'اسألني عن أي شيء...'} />
         <button onClick={sendMessage} disabled={isLoading || !input.trim()}
           className="btn-3d btn-shine px-6 py-3 rounded-xl bg-wqr-blue text-black font-bold hover:opacity-90 transition-all duration-200 active:scale-95 disabled:opacity-50">
           {isLoading ? '...' : 'إرسال'}
