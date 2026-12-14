@@ -6,7 +6,7 @@ import TiltCard from './components/TiltCard';
 import MobCharacters from './components/MobCharacters';
 import { LangProvider, useLang } from './i18n';
 
-type Page = 'builder' | 'chat' | 'mchat' | 'filefix';
+type Page = 'builder' | 'chat' | 'mchat' | 'iraqi' | 'filefix';
 const STORAGE_KEY = 'wqr_token';
 const MAX_PROMPT = 10000;
 
@@ -38,7 +38,8 @@ function AppInner() {
     { id: 'builder', labelKey: 'tab_builder', active: 'bg-wqr-orange text-black' },
     { id: 'chat', labelKey: 'tab_chat', active: 'bg-wqr-blue text-black' },
     { id: 'mchat', labelKey: 'tab_mchat', active: 'bg-wqr-orange text-black' },
-    { id: 'filefix', labelKey: 'tab_filefix', active: 'bg-wqr-blue text-black' },
+    { id: 'iraqi', labelKey: 'tab_iraqi', active: 'bg-wqr-blue text-black' },
+    { id: 'filefix', labelKey: 'tab_filefix', active: 'bg-wqr-orange text-black' },
   ];
 
   return (
@@ -78,6 +79,7 @@ function AppInner() {
         {page === 'builder' && <BuilderView hasApiKey={hasApiKey} token={token} />}
         {page === 'chat' && <ChatView token={token} mode="general" />}
         {page === 'mchat' && <ChatView token={token} mode="minecraft" />}
+        {page === 'iraqi' && <ChatView token={token} mode="iraqi" />}
         {page === 'filefix' && <FileFix token={token} />}
       </main>
     </div>
@@ -347,12 +349,22 @@ function BuilderView({ hasApiKey, token }: { hasApiKey: boolean | null; token: s
   );
 }
 
-function ChatView({ token, mode }: { token: string; mode: 'general' | 'minecraft' }) {
+function ChatView({ token, mode }: { token: string; mode: 'general' | 'minecraft' | 'iraqi' }) {
   const { t, lang } = useLang();
   const isMinecraft = mode === 'minecraft';
-  const endpoint = isMinecraft ? '/api/chat-minecraft' : '/api/chat';
-  const storageKey = isMinecraft ? 'wqr_chat_mchat' : 'wqr_chat_general';
-  const initialGreeting = isMinecraft ? t('chat_greeting_minecraft') : t('chat_greeting_general');
+  const isIraqi = mode === 'iraqi';
+  const endpoint = isMinecraft ? '/api/chat-minecraft' : isIraqi ? '/api/chat-iraqi' : '/api/chat';
+  const storageKey = isMinecraft ? 'wqr_chat_mchat' : isIraqi ? 'wqr_chat_iraqi' : 'wqr_chat_general';
+  const initialGreeting = isMinecraft
+    ? t('chat_greeting_minecraft')
+    : isIraqi
+      ? t('chat_greeting_iraqi')
+      : t('chat_greeting_general');
+  const placeholder = isMinecraft
+    ? t('chat_placeholder_minecraft')
+    : isIraqi
+      ? t('chat_placeholder_iraqi')
+      : t('chat_placeholder_general');
 
   const [messages, setMessages] = useState<{ role: 'user' | 'ai'; text: string; id: number }[]>(() => {
     try {
@@ -438,7 +450,7 @@ function ChatView({ token, mode }: { token: string; mode: 'general' | 'minecraft
         <input value={input} onChange={e => setInput(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } }}
           className="input-glow flex-1 bg-transparent px-4 text-white focus:outline-none placeholder:text-wqr-muted/70 rounded-xl"
-          placeholder={isMinecraft ? t('chat_placeholder_minecraft') : t('chat_placeholder_general')} />
+          placeholder={placeholder} />
         <button onClick={sendMessage} disabled={isLoading || !input.trim()}
           className="btn-3d btn-shine px-6 py-3 rounded-xl bg-wqr-blue text-black font-bold hover:opacity-90 transition-all duration-200 active:scale-95 disabled:opacity-50">
           {isLoading ? '...' : t('chat_send')}
